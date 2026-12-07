@@ -14,7 +14,7 @@ import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "notebooks"
-REPO_PLACEHOLDER = "https://github.com/YOUR-ACCOUNT/nadi.git"
+REPO_PLACEHOLDER = "https://github.com/kacangdisko/nadi.git"
 
 
 def md(text: str):

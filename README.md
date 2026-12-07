@@ -1,7 +1,7 @@
 # NADI: Nationwide Alerts & Daily Indicators
 
-[![ci](https://github.com/YOUR-ACCOUNT/nadi/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-ACCOUNT/nadi/actions/workflows/ci.yml)
-[![daily](https://github.com/YOUR-ACCOUNT/nadi/actions/workflows/daily.yml/badge.svg)](https://github.com/YOUR-ACCOUNT/nadi/actions/workflows/daily.yml)
+[![ci](https://github.com/kacangdisko/nadi/actions/workflows/ci.yml/badge.svg)](https://github.com/kacangdisko/nadi/actions/workflows/ci.yml)
+[![daily](https://github.com/kacangdisko/nadi/actions/workflows/daily.yml/badge.svg)](https://github.com/kacangdisko/nadi/actions/workflows/daily.yml)
 ![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -62,12 +62,12 @@ Full details, including what did **not** work, are in
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR-ACCOUNT/nadi.git && cd nadi
+git clone https://github.com/kacangdisko/nadi.git && cd nadi
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[models,app,llm,dev]"       # macOS: brew install libomp first
 pytest                                        # 53 tests, synthetic data, no network
 
-nadi fetch --url https://github.com/YOUR-ACCOUNT/nadi/releases/download/data-latest
+nadi fetch --url https://github.com/kacangdisko/nadi/releases/download/data-latest
 # …or collect it yourself (about an hour): nadi backfill --items focus
 nadi app                               # http://localhost:8501
 ```
