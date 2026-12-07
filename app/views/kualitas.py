@@ -1,5 +1,3 @@
-"""Kualitas data: the latest quality report, completeness per province and the revision log."""
-
 from __future__ import annotations
 
 import pandas as pd

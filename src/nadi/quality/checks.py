@@ -1,25 +1,3 @@
-"""Automated data-quality checks.
-
-Each check returns a :class:`CheckResult` with status PASS, WARN or FAIL, a short message,
-optional metrics and an optional table of offending rows. ``run_quality`` runs all of them
-and writes ``reports/quality/latest.json`` and ``latest.md``. The daily job refuses to
-publish data when any check FAILs.
-
-| # | Check          | FAIL when                                    | WARN when                                  |
-|---|----------------|----------------------------------------------|--------------------------------------------|
-| 1 | schema         | columns/dtypes/nulls violate the contract    |                                            |
-| 2 | uniqueness     | duplicate (date, price type, region, item)   |                                            |
-| 3 | bounds         | price outside configured IDR/kg bounds       |                                            |
-| 4 | freshness      | latest date > 10 business days old           | latest date > `freshness_max_business_days`|
-| 5 | coverage       |                                              | an expected region × commodity is missing  |
-| 6 | completeness   | median series completeness < 50 %            | any series below `completeness_min`        |
-| 7 | staleness      |                                              | identical price for ≥ `stale_run_days`     |
-| 8 | spikes         |                                              | spike-and-revert (likely typing error)     |
-| 9 | hierarchy      |                                              | category row outside its commodities' range|
-| 10| national       |                                              | national value outside the provinces' range|
-| 11| revisions      |                                              | a revision moved a price by more than 50 % |
-"""
-
 from __future__ import annotations
 
 import json
@@ -122,7 +100,6 @@ def _md_table(df: pd.DataFrame) -> str:
     return "\n".join([header, sep, *rows])
 
 
-# ----------------------------------------------------------------------------- checks
 PRICE_SCHEMA = pa.DataFrameSchema(
     {
         "date": pa.Column("datetime64[ns]", nullable=False),
@@ -158,7 +135,6 @@ def check_uniqueness(df: pd.DataFrame) -> CheckResult:
 
 
 def within_bounds(df: pd.DataFrame, bounds: dict) -> pd.Series:
-    """True where the price lies inside the plausible range for its item (``quality.price_bounds``)."""
     lo_default, hi_default = (bounds or {}).get("default", [1000, 1_000_000])
     lo = df["item_id"].map(lambda i: bounds.get(i, [lo_default, hi_default])[0]).astype(float)
     hi = df["item_id"].map(lambda i: bounds.get(i, [lo_default, hi_default])[1]).astype(float)
@@ -167,9 +143,6 @@ def within_bounds(df: pd.DataFrame, bounds: dict) -> pd.Series:
 
 def check_bounds(df: pd.DataFrame, bounds: dict, recent_since: pd.Timestamp | None = None,
                  fail_share: float = 0.01) -> CheckResult:
-    """Implausible prices. Isolated source typos (old or new) are a WARN: they stay in the store as
-    published but are excluded from models. Many bad values in recent data point to a parsing or
-    unit change, which is a FAIL."""
     lo_default, hi_default = (bounds or {}).get("default", [1000, 1_000_000])
     bad = df[~within_bounds(df, bounds or {})]
     if bad.empty:
@@ -189,7 +162,6 @@ def check_bounds(df: pd.DataFrame, bounds: dict, recent_since: pd.Timestamp | No
 
 
 def business_days_between(a: pd.Timestamp, b: pd.Timestamp) -> int:
-    """Business days strictly after ``a`` up to and including ``b``."""
     if b <= a:
         return 0
     return int(np.busday_count((a + pd.Timedelta(1, unit="D")).date(), (b + pd.Timedelta(1, unit="D")).date()))
@@ -217,7 +189,7 @@ def check_coverage(df: pd.DataFrame, price_types: list[int], items: list[str] | 
     have = set(map(tuple, df.loc[df["level"] == 2, ["price_type_id", "region_id", "item_id"]]
                    .drop_duplicates().astype({"price_type_id": int, "region_id": int}).values.tolist()))
     expected = {(pt, rid, it) for pt in price_types for rid in REGIONS for it in items}
-    # Producer prices (type 4) do not exist everywhere, so only types 1–3 are expected to be complete.
+    # producer prices (type 4) are not collected everywhere
     expected = {e for e in expected if e[0] in (1, 2, 3)}
     missing = sorted(expected - have)
     detail = pd.DataFrame(missing, columns=["price_type_id", "region_id", "item_id"])
@@ -246,7 +218,6 @@ def check_completeness(df: pd.DataFrame, today: pd.Timestamp, window_days: int, 
 
 
 def _run_lengths(values: np.ndarray) -> np.ndarray:
-    """Length of the run of identical values ending at each position."""
     out = np.ones(len(values), dtype=int)
     for i in range(1, len(values)):
         out[i] = out[i - 1] + 1 if values[i] == values[i - 1] else 1
@@ -270,7 +241,6 @@ def check_staleness(df: pd.DataFrame, run_days: int) -> CheckResult:
 
 
 def find_spikes(df: pd.DataFrame, k: float) -> pd.DataFrame:
-    """Spike-and-revert: a jump of more than k robust sigmas that mostly reverses the next day."""
     out = []
     for key, g in df[df["level"] == 2].groupby(["price_type_id", "region_id", "item_id"]):
         g = g.sort_values("date")
@@ -311,8 +281,7 @@ def check_hierarchy(df: pd.DataFrame, tol: float = 0.01) -> CheckResult:
     coms["category_id"] = coms["item_id"].map(lambda i: ITEMS[i][2])
     rng = (coms.groupby(["date", "price_type_id", "region_id", "category_id"])["price"]
            .agg(["min", "max", "count"]).reset_index())
-    # Only compare categories whose commodities are all loaded (a focus-only backfill has
-    # e.g. one of the six rice qualities, so the category average can sit outside its range).
+    # compare only fully loaded categories
     n_members = pd.Series([v[2] for v in ITEMS.values() if v[1] == 2]).value_counts()
     rng = rng[rng["count"] >= rng["category_id"].map(n_members).fillna(np.inf)]
     if rng.empty:
@@ -335,7 +304,7 @@ def check_national(df: pd.DataFrame, tol: float = 0.01, min_provinces: int = 10)
     if nat.empty or prov.empty:
         return CheckResult("national", PASS, "national or provincial series not loaded", {})
     rng = prov.groupby(["date", "price_type_id", "item_id"])["price"].agg(["min", "max", "count"]).reset_index()
-    # With only a few provinces loaded the national average can legitimately sit outside their range.
+    # with few provinces loaded the national average may sit outside their range
     rng = rng[rng["count"] >= min_provinces]
     if rng.empty:
         return CheckResult("national", PASS, f"skipped: fewer than {min_provinces} provinces loaded", {})
@@ -365,10 +334,8 @@ def check_revisions(revisions: pd.DataFrame, today: pd.Timestamp, recent_days: i
                        recent.sort_values("detected_at", ascending=False))
 
 
-# ----------------------------------------------------------------------------- runner
 def run_quality(settings, today: pd.Timestamp | None = None, store: PriceStore | None = None,
                 df: pd.DataFrame | None = None) -> QualityReport:
-    """Run every check on the stored data (or on ``df`` if given)."""
     q = settings["quality"]
     today = pd.Timestamp(today).normalize() if today is not None else jakarta_today()
     store = store or PriceStore(settings.processed_dir)
@@ -395,7 +362,5 @@ def run_quality(settings, today: pd.Timestamp | None = None, store: PriceStore |
 
 
 def _expected_items(df: pd.DataFrame) -> list[str]:
-    """Commodities expected everywhere: those that appear in the data at all (so a focus-only
-    backfill is not reported as missing 17 commodities)."""
     present = sorted(set(df.loc[df["level"] == 2, "item_id"].astype(str)))
     return present or COMMODITY_IDS

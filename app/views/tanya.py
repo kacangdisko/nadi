@@ -1,9 +1,3 @@
-"""Tanya Data: questions in plain language → guarded SQL → table and chart.
-
-Three ways in: Tanya AI (Gemini; needs GEMINI_API_KEY), ready-made questions (no API), or write SQL.
-All three run on the locked-down copy of the database (no file or network access).
-"""
-
 from __future__ import annotations
 
 import os
@@ -84,7 +78,7 @@ def _ai_tab() -> None:
                 ans = bot.ask(question, history=[(h["question"], h["sql"]) for h in history if h.get("sql")])
                 entry = {"question": question, "sql": ans.sql, "explanation": ans.explanation, "chart": ans.chart,
                          "answerable": ans.answerable, "data": ans.data, "error": ans.error, "attempts": ans.attempts}
-            except Exception as err:  # noqa: BLE001 - e.g. google-genai not installed
+            except Exception as err:  # noqa: BLE001
                 entry = {"question": question, "error": f"{type(err).__name__}: {err}"}
         _show_answer(entry, key=f"tanya_{len(history)}")
     history.append(entry)

@@ -52,14 +52,14 @@ def test_uniqueness_detects_duplicates():
 def test_find_spikes_spots_one_day_entry_error():
     dates = pd.bdate_range("2026-01-01", periods=60)
     price = np.full(60, 11750.0)
-    price[30] = 9250.0  # one-day typo that reverts the next day
+    price[30] = 9250.0
     df = pd.DataFrame({"date": dates, "price_type_id": 1, "region_id": 0, "item_id": "com_3", "level": 2, "price": price})
     spikes = find_spikes(df, k=8.0)
     assert len(spikes) == 1 and spikes.iloc[0]["date"] == dates[30]
 
 
 def test_hierarchy_skips_incomplete_categories():
-    # cat_1 (rice) has 6 commodities; with only com_3 loaded the check must not compare.
+    # cat_1 has 6 commodities; only com_3 is loaded
     df = pd.concat([_rows([15000.0]), _rows([12000.0]).assign(item_id="cat_1", level=1)])
     assert check_hierarchy(df).status == PASS
 

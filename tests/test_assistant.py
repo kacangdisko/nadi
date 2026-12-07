@@ -84,8 +84,6 @@ def test_results_match_ignores_names_and_order():
 
 
 class FakeClient:
-    """Stands in for google.genai.Client: returns queued JSON answers and records the requests."""
-
     def __init__(self, answers, finish_reason="STOP"):
         self.answers = list(answers)
         self.calls = []
@@ -116,9 +114,9 @@ def test_tanya_data_runs_sql_and_retries_once(project, store):
     assert req["model"] == "gemini-4-hydrogen"
     assert cfg.response_mime_type == "application/json" and cfg.response_json_schema["required"]
     assert cfg.thinking_config.thinking_level.name == "MEDIUM"
-    assert cfg.temperature is None  # Gemini 4 models reject custom sampling settings
+    assert cfg.temperature is None
     assert cfg.automatic_function_calling.disable
-    assert "Cabai Rawit Merah" in cfg.system_instruction  # known values are in the prompt
+    assert "Cabai Rawit Merah" in cfg.system_instruction
 
 
 def test_tanya_data_reports_cut_off_answers_and_missing_key(project, store, monkeypatch):

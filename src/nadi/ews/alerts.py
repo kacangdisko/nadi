@@ -1,10 +1,3 @@
-"""Combine signals into alert levels: 0 Normal, 1 Waspada, 2 Siaga, 3 Awas.
-
-Each signal is compared with its thresholds (``ews.thresholds`` in the settings), and a
-series takes the highest level that any signal reaches. Each alert carries plain-language
-reasons in Indonesian, so the dashboard can show *why* something is flagged.
-"""
-
 from __future__ import annotations
 
 import numpy as np
@@ -19,7 +12,6 @@ SIGNALS = ["momentum_z", "forecast_rise", "disparity_z", "reference_gap"]
 
 
 def signal_level(values: pd.Series, thresholds: dict, key: str) -> pd.Series:
-    """Level (0–3) reached by one signal."""
     level = pd.Series(0, index=values.index, dtype=int)
     for i, lvl in enumerate(LEVEL_KEYS, start=1):
         t = thresholds.get(lvl, {}).get(key)
@@ -30,9 +22,6 @@ def signal_level(values: pd.Series, thresholds: dict, key: str) -> pd.Series:
 
 
 def assign_levels(df: pd.DataFrame, thresholds: dict, min_change: float | None = None) -> pd.DataFrame:
-    """Level per signal and overall. ``min_change``: the momentum signal only counts when the
-    20-day rise is at least this large (e.g. 0.02 = 2%), so a tiny move in a very stable series
-    (high z, little economic meaning) does not raise an alert."""
     out = df.copy()
     for key in SIGNALS:
         col = out[key] if key in out else pd.Series(np.nan, index=out.index)
@@ -45,7 +34,6 @@ def assign_levels(df: pd.DataFrame, thresholds: dict, min_change: float | None =
 
 
 def _id(value: float, fmt: str) -> str:
-    """Format a number the Indonesian way (decimal comma), e.g. +4,4% or 2,3."""
     return format(value, fmt).replace(".", ",")
 
 
@@ -64,12 +52,11 @@ def _reasons(row) -> str:
 
 
 def build_alerts(panel: pd.DataFrame, forecasts: pd.DataFrame | None, settings) -> pd.DataFrame:
-    """Alert table for the latest date of every series in ``panel``."""
     e = settings["ews"]
     sig = compute_signals(panel, int(e["momentum_window"]), int(e["zscore_lookback"]), float(e.get("z_scale_floor", 0.01)))
     latest = sig.dropna(subset=["y"]).sort_values("ds").groupby("unique_id").tail(1)
     end = panel["ds"].max()
-    latest = latest[latest["ds"] >= end - pd.offsets.BDay(5)]  # skip series that stopped reporting
+    latest = latest[latest["ds"] >= end - pd.offsets.BDay(5)]
     fs = forecast_signals(forecasts, int(e["spike"]["horizon"]))
     latest = latest.merge(fs, on="unique_id", how="left")
     latest["reference_gap"] = reference_gap(latest, e.get("reference_prices"))

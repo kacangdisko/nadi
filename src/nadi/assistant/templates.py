@@ -1,9 +1,3 @@
-"""Ready-made questions that work without an API key.
-
-Each template has a label, the parameters it needs (komoditas / provinsi) and a function
-that builds the SQL. Parameters are escaped, and the SQL still passes through the guard.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Callable

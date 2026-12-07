@@ -1,5 +1,3 @@
-"""Spillover antarwilayah: Diebold–Yilmaz connectedness between island groups and a Granger network."""
-
 from __future__ import annotations
 
 import pandas as pd

@@ -14,7 +14,7 @@ def test_line_chart_legend_and_labels():
     df = pd.DataFrame({"t": [1, 2, 1, 2], "v": [1.0, 2.0, 3.0, 4.0], "s": ["A", "A", "B", "B"]})
     fig = viz.line_chart(df, "t", "v", "s")
     assert fig.layout.showlegend is True
-    assert {a.text for a in fig.layout.annotations} == {"A", "B"}  # direct end labels for ≤ 4 series
+    assert {a.text for a in fig.layout.annotations} == {"A", "B"}
     single = viz.line_chart(df[df["s"] == "A"], "t", "v")
     assert single.layout.showlegend is False
     assert all(tr.line.width == 2 for tr in fig.data if tr.mode == "lines")

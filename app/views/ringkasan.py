@@ -1,5 +1,3 @@
-"""Ringkasan: national prices of the focus commodities and the current early-warning picture."""
-
 from __future__ import annotations
 
 import pandas as pd

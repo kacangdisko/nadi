@@ -1,6 +1,4 @@
-# Dependencies for the Streamlit dashboard (Streamlit Community Cloud reads this file).
-# The app imports the package from src/, so the package itself is not installed here.
-# For the pipeline and notebooks use: pip install -e ".[models,app,llm]"
+# the app imports src/ directly; the package itself is not installed here
 numpy>=1.26
 pandas>=2.2,<3
 pyarrow>=15

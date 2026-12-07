@@ -1,14 +1,3 @@
-"""Indonesian event calendar features.
-
-Food demand peaks during Ramadan and before Idul Fitri, and again around Idul Adha,
-Natal and Tahun Baru. Because the Islamic holidays move about 11 days earlier each year,
-"days until Idul Fitri" captures their effect much better than the month does.
-
-Dates are the government (SKB) dates where known and astronomical estimates for later
-years. They may be one day off, which does not matter for these features. Edit the
-lists if you need exact dates.
-"""
-
 from __future__ import annotations
 
 import numpy as np
@@ -55,7 +44,6 @@ def _days_until_christmas(dates: pd.DatetimeIndex) -> np.ndarray:
 
 
 def calendar_features(dates, prefix: str = "") -> pd.DataFrame:
-    """Calendar features for each date (index aligned with the input order)."""
     idx = pd.DatetimeIndex(pd.to_datetime(dates))
     to_eid = _days_until(idx, IDUL_FITRI)
     doy = idx.dayofyear.to_numpy()

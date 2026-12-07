@@ -1,10 +1,3 @@
-"""AutoETS and AutoARIMA through Nixtla's statsforecast, fitted on log prices.
-
-Working on the log scale keeps forecasts positive and makes intervals multiplicative.
-The exponential of a log-scale median or quantile is the median or quantile of the price,
-so quantiles map back exactly.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -16,7 +9,6 @@ from .base import Forecaster, qcol
 
 
 def _levels_for(quantiles: Sequence[float]) -> list[int]:
-    """Central interval levels needed for the requested quantiles (0.1/0.9 -> 80)."""
     levels = {int(round(abs(1 - 2 * q) * 100)) for q in quantiles if abs(q - 0.5) > 1e-9}
     return sorted(levels)
 

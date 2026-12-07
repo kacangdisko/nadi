@@ -1,20 +1,3 @@
-"""DuckDB query layer shared by the dashboard and Tanya Data.
-
-``connect()`` returns an in-memory DuckDB connection with these relations:
-
-| name        | content                                                               |
-|-------------|-----------------------------------------------------------------------|
-| harga       | every price with readable names (one row per date × market type × region × item) |
-| prakiraan   | production forecasts (median and 10–90 % interval)                    |
-| peringatan  | latest early-warning alert per focus series                           |
-| revisi      | log of published values that later changed                           |
-| spillover   | Diebold–Yilmaz directional spillovers per island group                |
-
-With ``safe=True`` the relations are copied into in-memory tables, and then file and network
-access is switched off and the configuration locked. A query cannot read any other file,
-call out to the internet or change the settings back.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -144,7 +127,6 @@ def connect(settings=None, processed_dir: Path | None = None, outputs_dir: Path 
 
 
 def describe(con: duckdb.DuckDBPyConnection) -> str:
-    """Schema description (tables, columns, types, notes) for prompts and the UI."""
     lines = []
     tables = [r[0] for r in con.execute(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name").fetchall()]

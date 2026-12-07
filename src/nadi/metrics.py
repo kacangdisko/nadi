@@ -1,19 +1,3 @@
-"""Forecast accuracy metrics and the Diebold–Mariano test.
-
-Point metrics use the median forecast (``q50``):
-
-* MAE, RMSE: in IDR/kg
-* MAPE, sMAPE: in %
-* MASE: MAE scaled by the series' in-sample one-step naive MAE (``scale`` column), so
-  values below 1 beat a random walk's typical daily move. Comparing against ``naive`` at
-  the same horizon is the fairer benchmark.
-
-Probabilistic metrics:
-
-* WQL: weighted quantile loss, Σ_q 2·pinball_q / Σ|y|, averaged over quantiles
-* Coverage: share of actuals inside the outer interval (q10–q90 by default, nominal 80 %)
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -31,7 +15,6 @@ def pinball(y: np.ndarray, pred: np.ndarray, q: float) -> np.ndarray:
 
 
 def add_errors(preds: pd.DataFrame, quantiles: Sequence[float] = (0.1, 0.5, 0.9)) -> pd.DataFrame:
-    """Add per-row error columns to a backtest frame that has ``y`` and ``scale``."""
     df = preds.dropna(subset=["y", "q50"]).copy()
     y = df["y"].to_numpy()
     f = df["q50"].to_numpy()
@@ -72,7 +55,6 @@ def summarize(preds: pd.DataFrame, by: Sequence[str] = ("model", "h"),
 
 def relative_to(summary: pd.DataFrame, baseline: str = "naive", metric: str = "MAE",
                 keys: Sequence[str] = ("h",)) -> pd.DataFrame:
-    """Each model's metric divided by the baseline's at the same keys (< 1 = better)."""
     keys = list(keys)
     base = summary.loc[summary["model"] == baseline, keys + [metric]].rename(columns={metric: "_base"})
     out = summary.merge(base, on=keys, how="left")
@@ -81,17 +63,13 @@ def relative_to(summary: pd.DataFrame, baseline: str = "naive", metric: str = "M
 
 
 def diebold_mariano(d: np.ndarray, h: int = 1) -> tuple[float, float]:
-    """DM test (Harvey–Leybourne–Newbold correction) on a loss differential series ``d``.
-
-    Returns (statistic, two-sided p-value). Negative statistic = first model has lower loss.
-    """
     d = np.asarray(d, dtype=float)
     d = d[np.isfinite(d)]
     n = len(d)
     if n < 3:
         return np.nan, np.nan
     if np.allclose(d, 0.0):
-        return 0.0, 1.0  # identical losses (e.g. seasonal naive = naive at multiples of the season)
+        return 0.0, 1.0  # identical losses
     mean = d.mean()
     gamma = [np.mean((d[k:] - mean) * (d[:n - k] - mean)) for k in range(h)]
     var = (gamma[0] + 2 * sum(gamma[1:])) / n
@@ -106,13 +84,6 @@ def diebold_mariano(d: np.ndarray, h: int = 1) -> tuple[float, float]:
 
 def dm_table(preds: pd.DataFrame, baseline: str = "naive", horizons: Sequence[int] = (5, 10, 15, 20),
              loss: str = "ae") -> pd.DataFrame:
-    """DM test of every model against ``baseline`` at each horizon.
-
-    Losses are averaged across series within each cutoff, giving one loss differential per
-    cutoff. Cutoffs are at least ``h`` business days apart, so the series has no overlap
-    (lag order 1); series in the same cutoff share shocks, so they are not counted as
-    independent.
-    """
     df = add_errors(preds) if loss not in preds else preds
     rows = []
     for h in horizons:

@@ -1,11 +1,3 @@
-"""Backfill and incremental update jobs.
-
-* ``backfill``: one request per (price type, region, calendar year), cached as raw gzip JSON,
-  so an interrupted backfill resumes where it stopped.
-* ``update``: re-downloads the last ``update_lookback_days`` for every (price type, region),
-  inserts new days and logs values that changed (revisions).
-"""
-
 from __future__ import annotations
 
 import logging
@@ -107,7 +99,6 @@ def backfill(settings, start: date | None = None, end: date | None = None,
              price_types: Iterable[int] | None = None, regions: Iterable[int] | None = None,
              workers: int | None = None, refresh_current_year: bool = True,
              client: PihpsClient | None = None, comcat_ids: Iterable[str] | None = None) -> JobReport:
-    """Download history in yearly chunks (cached) and load it into the store."""
     src = settings["source"]
     start = start or date.fromisoformat(src["start_date"])
     end = end or jakarta_today().date()
@@ -120,18 +111,13 @@ def backfill(settings, start: date | None = None, end: date | None = None,
     today = jakarta_today().date()
     log.info("Backfill: %d requests (%s..%s, price types %s, %d regions)",
              len(requests), start, end, price_types, len(regions))
-    # A chunk that ends today or later is incomplete; re-download it unless told otherwise.
+    # a chunk ending today or later is incomplete
     refresh_fn = (lambda r: r.end >= today) if refresh_current_year else (lambda r: False)
     return _run(client, store, requests, settings.raw_dir, "backfill", refresh_fn,
                 workers or src.get("max_workers", 3), log_revisions=True)
 
 
 def stored_commodities(store: PriceStore) -> tuple[str, ...]:
-    """Commodity ids already in the store, in reference order (empty if the store is empty).
-
-    ``update`` maintains what was backfilled. Fetching every commodity would add a few weeks of
-    data for commodities that have no history, and those short series fail the completeness check.
-    """
     files = store.partition_files()
     if not files:
         return ()
@@ -143,10 +129,6 @@ def update(settings, lookback_days: int | None = None, end: date | None = None,
            price_types: Iterable[int] | None = None, regions: Iterable[int] | None = None,
            workers: int | None = None, client: PihpsClient | None = None,
            comcat_ids: Iterable[str] | None = None) -> JobReport:
-    """Re-download the recent window, insert new days, log revisions.
-
-    Without ``comcat_ids`` it fetches the commodities already in the store (all of them if empty).
-    """
     src = settings["source"]
     end = end or jakarta_today().date()
     lookback = int(lookback_days or src.get("update_lookback_days", 45))

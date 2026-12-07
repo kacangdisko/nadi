@@ -1,5 +1,3 @@
-"""Eksplorasi harga: trends, regional comparison, retail vs wholesale and the Lebaran pattern."""
-
 from __future__ import annotations
 
 import numpy as np
@@ -139,7 +137,7 @@ def _lebaran(item: str, item_name: str, regions: list[str]) -> None:
         st.info("Tidak ada data Pasar Tradisional untuk pilihan ini.")
         return
     df["date"] = pd.to_datetime(df["date"])
-    df = clean_prices(ui.settings(), df)  # drop one-day data-entry spikes, common around holidays
+    df = clean_prices(ui.settings(), df)
     s = df.set_index("date")["price"]
     rows = []
     for eid in IDUL_FITRI:

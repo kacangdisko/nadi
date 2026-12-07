@@ -1,5 +1,3 @@
-"""Peringatan dini: alert levels per province and commodity, the reasons, and how well the rules work."""
-
 from __future__ import annotations
 
 import pandas as pd

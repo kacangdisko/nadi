@@ -1,10 +1,3 @@
-"""Baselines: Naive and Seasonal Naive with empirical prediction intervals.
-
-The point forecast is the last value (Naive) or the value one season earlier (Seasonal
-Naive). Intervals come from the series' own historical h-step log changes, so even the
-baselines produce honest probabilistic forecasts.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -17,7 +10,6 @@ from .base import Forecaster
 
 def _empirical_change_quantiles(y: np.ndarray, h: int, quantiles: Sequence[float], lag_fn,
                                 window: int) -> np.ndarray:
-    """(h, n_quantiles) quantiles of historical log changes used to build intervals."""
     ly = np.log(y[-window:])
     out = np.zeros((h, len(quantiles)))
     for step in range(1, h + 1):
@@ -45,7 +37,7 @@ class NaiveForecaster(Forecaster):
             last = y[-1]
             changes = _empirical_change_quantiles(y, h, quantiles, lambda s: s, self.window)
             pred = last * np.exp(changes)
-            if 0.5 in quantiles:  # the point forecast of a naive model is exactly the last value
+            if 0.5 in quantiles:
                 pred[:, list(quantiles).index(0.5)] = last
             uids.append(uid)
             last_ds.append(g["ds"].max())

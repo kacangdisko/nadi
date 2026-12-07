@@ -1,5 +1,3 @@
-# Light and dark themes share the chart surfaces used in app/ui.py, so charts sit flush on the page.
-# The viewer picks light or dark in the app's settings menu; the charts follow.
 [theme.light]
 primaryColor = "#257de0"
 backgroundColor = "#ffffff"

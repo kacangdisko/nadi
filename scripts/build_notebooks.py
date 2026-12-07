@@ -1,14 +1,3 @@
-"""Generate the Colab notebooks in notebooks/ (the starting version of each notebook).
-
-    python scripts/build_notebooks.py            # write missing or never-run notebooks
-    python scripts/build_notebooks.py --force    # overwrite everything, outputs included
-
-Every notebook starts with the same setup cell (clone or update the repo, install the
-package, keep data in Google Drive). Once a notebook has been run (it has outputs, e.g.
-after saving it from Colab), it belongs to you: this script leaves it alone unless you pass
-``--force``. CI checks the notebooks with scripts/check_notebooks.py instead.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -29,23 +18,16 @@ def code(text: str):
 
 
 def setup_cells(extras: str, gpu: bool = False, extra_install: str = "") -> list:
-    gpu_note = ("**Runtime → Change runtime type → GPU (T4 is enough).** " if gpu else
-                "A CPU runtime is enough. ")
     return [
-        md(f"""
-### 0 · Setup
-{gpu_note}Run this cell first in every session. It clones (or updates) your copy of the repository,
-installs NADI, and points the data folders to Google Drive so data, backtests and reports
-survive between sessions. Change `REPO_URL` to your own repository after you push it to GitHub.
-"""),
+        md("### 0 · Setup (GPU runtime, T4)" if gpu else "### 0 · Setup"),
         code(f'''
 import os, subprocess, sys
 from pathlib import Path
 
 REPO_URL = "{REPO_PLACEHOLDER}"  # ← your repository
 EXTRAS = "{extras}"
-USE_DRIVE = True   # keep data/ and reports/ in Google Drive (recommended)
-QUICK = os.environ.get("NADI_NB_QUICK") == "1"  # small, fast runs (used to test the notebooks)
+USE_DRIVE = True
+QUICK = os.environ.get("NADI_NB_QUICK") == "1"
 
 IN_COLAB = "google.colab" in sys.modules
 if IN_COLAB:
@@ -68,11 +50,11 @@ if IN_COLAB:
     os.environ["NADI_HOME"] = str(CODE)
     os.environ["NADI_CONFIG"] = str(override)
     os.chdir(CODE)
-else:  # running from a local checkout (the notebooks/ folder)
+else:
     CODE = Path.cwd() if (Path.cwd() / "configs").exists() else Path.cwd().parent
     os.environ.setdefault("NADI_HOME", str(CODE))
 if str(CODE / "src") not in sys.path:
-    sys.path.insert(0, str(CODE / "src"))  # import without restarting the kernel after `pip install -e`
+    sys.path.insert(0, str(CODE / "src"))
 
 import logging
 import pandas as pd
@@ -95,23 +77,9 @@ def show_fig():
     return "fig.show(config=viz.PLOT_CONFIG)"
 
 
-# --------------------------------------------------------------------------------------------- 00
 def nb00():
     return [
-        md("""
-# 00 · Setup and data
-Gets the price data into place. Two ways:
-
-* **A. Download the published bundle** (seconds): if you or the daily GitHub Action already published
-  a data release, set `DATA_URL` below.
-* **B. Collect from PIHPS** (slow, polite): downloads the public PIHPS Nasional tables province by
-  province. The focus commodities from 2017 take about an hour; all 21 commodities take several hours.
-  The raw responses are cached, so if the session stops, run the cell again and it continues where it
-  stopped.
-
-Then the data-quality report runs. Source: PIHPS Nasional (https://www.bi.go.id/hargapangan), public data.
-NADI is a personal learning project and **not an official Bank Indonesia product**.
-"""),
+        md("# 00 · Setup and data\nSource: PIHPS Nasional (public data). Not an official Bank Indonesia product."),
         *setup_cells("models,app,dev"),
         md("### A · Download the published bundle (optional)"),
         code('''
@@ -123,11 +91,7 @@ if DATA_URL:
 else:
     print("No DATA_URL set: skip to B.")
 '''),
-        md("""
-### B · Collect from PIHPS
-`ITEMS = "focus"` collects the four focus commodities (rice, shallot, two chillies) for both market types
-used by the models; `"all"` collects all 21. Keep `WORKERS` small (3) to be polite to the server.
-"""),
+        md("### B · Collect from PIHPS"),
         code('''
 from datetime import date
 from nadi.ingest.jobs import backfill
@@ -162,18 +126,12 @@ con.execute("""
            min(tanggal) AS first, max(tanggal) AS last, count(*) AS rows
     FROM harga GROUP BY ALL ORDER BY 1""").df()
 '''),
-        md("""
-### C · Build a bundle to publish (optional)
-Packs the data and the latest outputs into `dist/` with a checksummed `manifest.json`, and (on Colab)
-downloads them as one zip. Unzip it and upload **the individual files** to a GitHub Release with the tag
-`data-latest` (see `docs/RUNBOOK.md`, part 5). After that the dashboard and the daily GitHub Action start
-from this data. Run notebooks 02 and 07 first if you want forecasts, alerts and reports in the bundle too.
-"""),
+        md("### C · Build a bundle to publish (optional)"),
         code('''
 import shutil
 from nadi.pipeline import bundle
 
-MAKE_BUNDLE = False   # set to True when you want to publish
+MAKE_BUNDLE = False
 if MAKE_BUNDLE:
     dist = bundle(settings)
     archive = shutil.make_archive(str(Path("/content") / "nadi_bundle" if IN_COLAB else dist), "zip", dist)
@@ -182,21 +140,12 @@ if MAKE_BUNDLE:
         from google.colab import files
         files.download(archive)
 '''),
-        md("""
-Next: **01 · EDA**. To keep the data current every day without Colab, set up the GitHub Action described in
-`docs/RUNBOOK.md`.
-"""),
     ]
 
 
-# --------------------------------------------------------------------------------------------- 01
 def nb01():
     return [
-        md("""
-# 01 · Exploratory data analysis
-How the focus commodities behave: trends, volatility, regional dispersion, the Lebaran pattern, and the gap
-between retail and wholesale prices. Charts are interactive (hover for values); each has a table below it.
-"""),
+        md("# 01 · Exploratory data analysis"),
         *setup_cells("models,app,dev"),
         code('''
 import numpy as np
@@ -213,7 +162,7 @@ prices["region"] = prices["region_id"].map(lambda r: REGIONS[int(r)][0])
 retail = prices[prices["price_type_id"] == int(f["price_type_id"])]
 print(f"{len(prices):,} rows, {prices['date'].min().date()} .. {prices['date'].max().date()}")
 '''),
-        md("## National trend (index, first month = 100)\nPrices differ in level (rice ≈ Rp15,000, chilli ≈ Rp60,000), so they share one axis as an index."),
+        md("## National trend (index, first month = 100)"),
         code('''
 nat = retail[retail["region_id"] == 0].sort_values("date")
 base = nat.groupby("item")["price"].transform(lambda s: s.iloc[:20].mean())
@@ -223,7 +172,7 @@ fig = viz.line_chart(nat, "date", "index", "item", y_title="Index (start = 100)"
 fig.show(config=viz.PLOT_CONFIG)
 nat.pivot_table(index="date", columns="item", values="price").resample("YE").mean().round(0)
 '''),
-        md("## Volatility\nStandard deviation of daily log changes over a rolling 60 business days, national series."),
+        md("## Volatility"),
         code('''
 vol = (nat.assign(r=nat.groupby("item")["price"].transform(lambda s: np.log(s).diff()))
           .groupby("item")["r"].rolling(60).std().reset_index(level=0).join(nat[["date"]]))
@@ -233,7 +182,7 @@ fig = viz.line_chart(vol.dropna(), "date", "vol_pct", "item", y_title="% per day
 fig.show(config=viz.PLOT_CONFIG)
 vol.groupby("item")["vol_pct"].describe().round(2)
 '''),
-        md("## Regional dispersion\nCoefficient of variation across provinces each day (higher = prices differ more between provinces)."),
+        md("## Regional dispersion"),
         code('''
 prov = retail[retail["region_id"] != 0]
 cv = prov.groupby(["item", "date"])["price"].agg(lambda s: s.std() / s.mean() * 100 if len(s) >= 10 else np.nan)
@@ -244,7 +193,7 @@ fig = viz.line_chart(cv, "date", "cv_ma", "item", y_title="CV across provinces (
 fig.show(config=viz.PLOT_CONFIG)
 cv.groupby("item")["cv"].median().round(1).rename("median CV %").to_frame()
 '''),
-        md("## Lebaran pattern\nMedian over years of the national price around Idul Fitri, indexed to 60 days before."),
+        md("## Lebaran pattern"),
         code('''
 rows = []
 for item, g in nat.groupby("item"):
@@ -262,7 +211,7 @@ fig.update_xaxes(title_text="Days relative to Idul Fitri")
 fig.show(config=viz.PLOT_CONFIG)
 prof.pivot_table(index="day", columns="item", values="index").loc[[-60, -30, -14, -7, -1, 0, 7, 14, 30]].round(1)
 '''),
-        md("## Retail vs wholesale\nRetail price over the wholesale (pedagang besar) price, national, as a percentage margin."),
+        md("## Retail vs wholesale"),
         code('''
 ws = prices[(prices["region_id"] == 0)].pivot_table(index=["item", "date"], columns="price_type_id", values="price").dropna()
 if {1, 3} <= set(ws.columns):
@@ -276,7 +225,7 @@ if {1, 3} <= set(ws.columns):
 else:
     print("Wholesale prices (price type 3) are not loaded.")
 '''),
-        md("## Co-movement between provinces\nCorrelation of weekly log changes of Cabai Rawit Merah across provinces (last 3 years)."),
+        md("## Co-movement between provinces"),
         code('''
 chili = prov[prov["item_id"] == ITEMS[-1]].pivot_table(index="date", columns="region", values="price")
 chili = chili[chili.index >= chili.index.max() - pd.Timedelta(3 * 365, unit="D")]
@@ -287,25 +236,12 @@ fig = viz.heatmap(corr, title=f"{item_name(ITEMS[-1])}: correlation of weekly ch
 fig.show(config=viz.PLOT_CONFIG)
 corr.where(np.triu(np.ones(corr.shape, dtype=bool), 1)).stack().sort_values().tail(10).rename("ρ").to_frame()
 '''),
-        md("""
-**Take-aways to check on your data:** chillies are several times more volatile than rice; dispersion between
-provinces is largest for chillies; the Lebaran run-up shows in the weeks before Eid; the retail margin over
-wholesale moves over time. These motivate the global model with calendar and wholesale features (notebook 02).
-"""),
     ]
 
 
-# --------------------------------------------------------------------------------------------- 02
 def nb02():
     return [
-        md("""
-# 02 · Backtest: baselines, statistical models, LightGBM
-Rolling-origin backtest on the focus series (4 commodities × 35 regions): at each cutoff a model sees only
-data up to that date and forecasts 20 business days ahead. The cutoffs are saved in
-`reports/backtest/cutoffs.json`, so notebooks 03–05 score their models on exactly the same dates.
-
-CPU runtime. AutoARIMA is the slowest step (about 10–20 minutes on Colab for 24 cutoffs).
-"""),
+        md("# 02 · Backtest: baselines, statistical models, LightGBM"),
         *setup_cells("models,app,dev"),
         code('''
 from nadi.pipeline import focus_panels, run_backtests, summarize_backtests
@@ -313,7 +249,7 @@ from nadi.pipeline import focus_panels, run_backtests, summarize_backtests
 panel, wholesale = focus_panels(settings)
 print(panel["unique_id"].nunique(), "series,", panel["ds"].min().date(), "..", panel["ds"].max().date())
 MODELS = ["naive", "snaive", "autoets", "autoarima", "lightgbm"]
-N_CUTOFFS = 3 if QUICK else None  # None = configs/settings.yaml (24)
+N_CUTOFFS = 3 if QUICK else None
 preds = run_backtests(settings, MODELS, n_cutoffs=N_CUTOFFS, panel=panel, wholesale=wholesale)
 preds.groupby("model").size()
 '''),
@@ -335,7 +271,7 @@ fig.show(config=viz.PLOT_CONFIG)
 bi = res["by_item"]
 bi[bi["h"] == bi["h"].max()].pivot_table(index="item", columns="model", values="MAPE").round(2)
 '''),
-        md("## What drives LightGBM\nGain importance of the median (q50) model for the 20-day horizon."),
+        md("## What drives LightGBM"),
         code('''
 from nadi.models import make_model
 
@@ -346,7 +282,7 @@ fig = viz.bar_chart(top, "feature", "gain", title="LightGBM: top 20 features by 
 fig.show(config=viz.PLOT_CONFIG)
 top
 '''),
-        md("## Production forecasts and alerts\nForecast the next 20 business days with the production model (`forecast.production_model`)."),
+        md("## Production forecasts and alerts"),
         code('''
 from nadi.pipeline import make_alerts, make_forecasts
 
@@ -360,13 +296,12 @@ fig = viz.forecast_chart(hist.rename(columns={"ds": "tanggal", "y": "harga"}),
 fig.show(config=viz.PLOT_CONFIG)
 alerts["level_name"].value_counts()
 '''),
-        md("Next: the foundation models (03 Chronos, 04 TimesFM, 05 Moirai, GPU runtime), then **06 · Model comparison**."),
     ]
 
 
-def fm_notebook(title: str, intro: str, extras: str, models: list[str], extra_install: str = "") -> list:
+def fm_notebook(title: str, extras: str, models: list[str], intro: str = "", extra_install: str = "") -> list:
     return [
-        md(f"# {title}\n{intro}"),
+        md(f"# {title}\n{intro}".strip()),
         *setup_cells(extras, gpu=True, extra_install=extra_install),
         code('''
 import torch
@@ -393,44 +328,29 @@ display(Markdown((settings.reports_dir / "backtest" / "leaderboard.md").read_tex
 
 def nb03():
     return fm_notebook(
-        "03 · Chronos-2 and Chronos-Bolt (GPU)",
-        """Zero-shot forecasts with Amazon's pretrained time-series models: **Chronos-2** (`amazon/chronos-2`) and
-**Chronos-Bolt** (`amazon/chronos-bolt-base`). No training on PIHPS data: the model reads the last 1,024 business
-days of each series and outputs quantiles. Licence: Apache-2.0.""",
-        "models,chronos,app,dev", ["chronos2", "chronos_bolt"])
+        "03 · Chronos-2 and Chronos-Bolt (GPU)", "models,chronos,app,dev", ["chronos2", "chronos_bolt"])
 
 
 def nb04():
     return fm_notebook(
-        "04 · TimesFM (GPU)",
-        """Zero-shot forecasts with Google's **TimesFM 3.0** (`google/timesfm-3.0-pytorch`) and **TimesFM 2.5**
-(`google/timesfm-2.5-200m-pytorch`, Apache-2.0). Remove one from `MODELS` to save time. Check the TimesFM 3.0 model
-card for the licence of its weights before using the forecasts outside this project.""",
-        "models,timesfm,app,dev", ["timesfm", "timesfm25"])
+        "04 · TimesFM (GPU)", "models,timesfm,app,dev", ["timesfm", "timesfm25"],
+        intro="Check the TimesFM 3.0 weights licence before using its forecasts outside this project.")
 
 
 def nb05():
-    install = '''    # uni2ts pins old torch/numpy versions; install it without its pins and add what Moirai 2 needs.
+    install = '''    # uni2ts pins old torch/numpy: install it without deps
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "uni2ts==2.0.0"], check=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "einops", "jaxtyping", "gluonts>=0.15",
                     "hydra-core", "lightning", "huggingface_hub", "safetensors"], check=True)
 '''
     return fm_notebook(
-        "05 · Moirai 2.0 (GPU)",
-        """Zero-shot forecasts with Salesforce's **Moirai 2.0** (`Salesforce/moirai-2.0-R-small`).
-The weights are licensed **CC-BY-NC-4.0 (non-commercial)**: fine for this learning project, not for commercial use.""",
-        "models,app,dev", ["moirai2"], extra_install=install)
+        "05 · Moirai 2.0 (GPU)", "models,app,dev", ["moirai2"],
+        intro="Weights: CC-BY-NC-4.0 (non-commercial).", extra_install=install)
 
 
-# --------------------------------------------------------------------------------------------- 06
 def nb06():
     return [
-        md("""
-# 06 · Model comparison
-All saved backtests side by side, scored only on the (series, cutoff) pairs every model forecast. Point accuracy
-(MAE, MAPE, MASE), probabilistic accuracy (weighted quantile loss, WQL), interval coverage (nominal 80%), and the
-Diebold–Mariano test against the naive forecast. CPU runtime.
-"""),
+        md("# 06 · Model comparison"),
         *setup_cells("models,app,dev"),
         code('''
 from nadi.backtest import load_predictions
@@ -455,7 +375,7 @@ for metric, title in [("rel_MAE", "MAE relative to naive"), ("rel_WQL", "WQL rel
     fig.show(config=viz.PLOT_CONFIG)
 s.pivot_table(index="model", columns="h", values=["rel_MAE", "coverage"]).round(3)
 '''),
-        md("## Interval calibration\nShare of actual prices inside the 10–90% interval (target 80%) by horizon."),
+        md("## Interval calibration"),
         code('''
 cov = s.assign(coverage_pct=100 * s["coverage"])
 fig = viz.line_chart(cov, "h", "coverage_pct", "model", colors=colors, y_title="% inside 10–90%", hover_fmt=".1f",
@@ -463,7 +383,7 @@ fig = viz.line_chart(cov, "h", "coverage_pct", "model", colors=colors, y_title="
 fig.update_traces(mode="lines+markers", marker=dict(size=8), selector=dict(mode="lines"))
 fig.show(config=viz.PLOT_CONFIG)
 '''),
-        md("## Diebold–Mariano test vs naive\nNegative statistic = smaller errors than naive; `better_than_baseline` needs p < 0.05."),
+        md("## Diebold–Mariano test vs naive"),
         code('res["dm"].sort_values(["h", "dm_stat"])'),
         md("## Accuracy by commodity and by region type"),
         code('''
@@ -473,13 +393,7 @@ e = add_errors(preds[preds["h"] == 20], settings["forecast"]["quantiles"])
 e["region_type"] = e["unique_id"].str.split("|").str[0].map(lambda r: "national" if r == "0" else "province")
 e.groupby(["region_type", "model"])["ape"].mean().unstack()[order].round(2)
 '''),
-        md("""
-## Choosing the production model
-The production model must run every day on a GitHub Actions CPU runner. LightGBM, AutoETS and the baselines do;
-Chronos-Bolt also runs acceptably on CPU. If a foundation model wins clearly (lower MAE **and** WQL, DM test
-significant), set `forecast.production_model` in `configs/settings.yaml` and add its extra to the install step of
-`.github/workflows/daily.yml`.
-"""),
+        md("## Production model"),
         code('''
 print("Best at h=20 by MAE:", best_model(settings, "MAE"))
 print("Best at h=20 by WQL:", best_model(settings, "WQL"))
@@ -488,16 +402,9 @@ print("Current production model:", settings["forecast"]["production_model"])
     ]
 
 
-# --------------------------------------------------------------------------------------------- 07
 def nb07():
     return [
-        md("""
-# 07 · Early warning and spillover
-1. Current alert levels and the reasons behind them.
-2. How the alert rules would have performed on history (precision, recall, lead time).
-3. Diebold–Yilmaz spillovers between island groups and a Granger network between provinces.
-CPU runtime.
-"""),
+        md("# 07 · Early warning and spillover"),
         *setup_cells("models,app,dev"),
         code('''
 from nadi.pipeline import evaluate_alerts, focus_panels, make_alerts, make_spillover
@@ -512,24 +419,13 @@ fig = viz.status_map(alerts.groupby("region_id", as_index=False)["level"].max(),
                      title="Highest alert level per province (focus commodities)")
 fig.show(config=viz.PLOT_CONFIG)
 '''),
-        md("""
-## Back-testing the alert rules
-A **spike** is a rise of at least 10% within the next 20 business days. *Precision*: share of alert days followed
-by a spike. *Recall*: share of pre-spike days that had an alert. *Lift*: precision divided by the base rate
-(> 1 means alerts are informative about future spikes).
-"""),
+        md("## Back-testing the alert rules\nSpike = a rise of at least 10% within 20 business days."),
         code('''
 ev = evaluate_alerts(settings, panel=panel, start=None if not QUICK else "2025-01-01")
 display(ev["day_level"].round(3))
 display(ev["episode_summary"].round(3))
 ev.get("forecast_signal", pd.DataFrame()).round(3)
 '''),
-        md("""
-**How to read it.** Momentum alerts flag a rise that is *already happening*. Food prices tend to revert after a
-spike, so a momentum alert is often *less* likely than average to be followed by a further 10% rise (lift < 1).
-That makes the status a monitoring tool for the current situation. Forward-looking skill comes from the forecast
-signal (the table above, from the backtest predictions): compare its precision and recall with the momentum rows.
-"""),
         md("## Spillover between island groups"),
         code('''
 sp = make_spillover(settings)
@@ -556,33 +452,21 @@ if len(g):
     ]
 
 
-# --------------------------------------------------------------------------------------------- 08
 def nb08():
     return [
-        md("""
-# 08 · Tanya Data: evaluation
-Tanya Data turns a question in Indonesian or English into one DuckDB `SELECT`, runs it on a locked-down copy of
-the data and returns a table and a chart. This notebook asks a few questions and then scores the assistant on
-the 20-question evaluation set (`src/nadi/assistant/eval_questions.yaml`) by **execution accuracy**: the
-answer counts as correct when its rows match those of the reference query.
-
-**Credentials.** Add your Gemini API key (from https://aistudio.google.com/apikey) as a Colab secret named
-`GEMINI_API_KEY` (key icon in the left bar, then allow this notebook to read it). The model and thinking level
-come from `assistant` in `configs/settings.yaml` (Gemini 4 Hydrogen, medium). Each question costs one or two API calls; the full evaluation is about 20–40
-calls. Only the question and the table descriptions are sent to the API, not the data rows.
-"""),
+        md("# 08 · Tanya Data: evaluation\nNeeds the Colab secret `GEMINI_API_KEY`."),
         *setup_cells("models,app,llm,dev"),
         code('''
 if IN_COLAB and not os.environ.get("GEMINI_API_KEY"):
     from google.colab import userdata
     try:
         os.environ["GEMINI_API_KEY"] = userdata.get("GEMINI_API_KEY")
-    except Exception as err:  # secret missing or access not granted
+    except Exception as err:
         print("No GEMINI_API_KEY secret:", err)
 HAS_KEY = bool(os.environ.get("GEMINI_API_KEY"))
 print("API key available:", HAS_KEY)
 '''),
-        md("## Without the API: ready-made questions\nThese run the same guard and locked-down database, with SQL written in advance."),
+        md("## Without the API: ready-made questions"),
         code('''
 from nadi.assistant import TEMPLATES, run_sql
 from nadi.db import connect
@@ -623,11 +507,6 @@ if HAS_KEY:
 else:
     print("Skipped: no API key.")
 '''),
-        md("""
-Look at the wrong answers: often the question is ambiguous (which market type? which date?). Improving the rules
-in `src/nadi/assistant/llm.py` or the column descriptions in `src/nadi/db.py` and re-running this
-notebook is the way to raise the score.
-"""),
     ]
 
 
@@ -659,7 +538,7 @@ def main(force: bool = False) -> None:
             continue
         nb = nbf.v4.new_notebook()
         nb.cells = build()
-        for i, cell in enumerate(nb.cells):  # stable ids, so rebuilding gives byte-identical files
+        for i, cell in enumerate(nb.cells):  # stable ids: rebuilds are byte-identical
             cell["id"] = f"{name[:2]}-{i:03d}"
         gpu = name[:2] in {"03", "04", "05"}
         nb.metadata = {

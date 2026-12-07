@@ -1,12 +1,3 @@
-"""Rolling-origin backtesting.
-
-For each cutoff c, a fresh model is fitted on data up to c (the panel and the wholesale
-panel are both cut at c) and predicts h business days ahead. Predictions are joined to the
-actual prices. ``scale`` (for MASE) is each series' mean absolute one-day change up to c.
-Cutoffs are spaced ``step`` business days apart, and the latest leaves exactly ``h`` days
-of actuals.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -29,7 +20,6 @@ def make_cutoffs(panel: pd.DataFrame, n_cutoffs: int, step: int, h: int) -> list
 
 
 def naive_scale(train: pd.DataFrame) -> pd.Series:
-    """Mean absolute one-day change per series (in-sample, up to the cutoff)."""
     t = train.sort_values(["unique_id", "ds"])
     diff = t.groupby("unique_id")["y"].diff().abs()
     return diff.groupby(t["unique_id"]).mean().rename("scale")
@@ -37,7 +27,6 @@ def naive_scale(train: pd.DataFrame) -> pd.Series:
 
 def run_backtest(panel: pd.DataFrame, model_factory: Callable[[], Forecaster], cutoffs: Sequence[pd.Timestamp],
                  h: int, quantiles: Sequence[float], wholesale: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Return predictions with columns unique_id, cutoff, ds, h, q.., model, y, scale."""
     frames = []
     actual = panel[["unique_id", "ds", "y"]]
     for c in cutoffs:
@@ -64,7 +53,6 @@ def run_backtest(panel: pd.DataFrame, model_factory: Callable[[], Forecaster], c
 
 
 def add_series_labels(preds: pd.DataFrame) -> pd.DataFrame:
-    """Add region_id and item_id columns parsed from unique_id."""
     parts = preds["unique_id"].str.split("|", n=1, expand=True)
     out = preds.copy()
     out["region_id"] = parts[0].astype(int)

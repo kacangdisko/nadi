@@ -1,9 +1,3 @@
-"""Build the modelling panel: one row per (series, business day).
-
-A *series* is one (region, item) pair for one price type. Its id is ``"<region_id>|<item_id>"``,
-e.g. ``"13|com_14"`` = Cabai Merah Keriting in DKI Jakarta.
-"""
-
 from __future__ import annotations
 
 import pandas as pd
@@ -22,12 +16,6 @@ def split_uid(uid: str) -> tuple[int, str]:
 
 def to_panel(prices: pd.DataFrame, price_type_id: int, item_ids=None, region_ids=None,
              max_ffill: int = 5, end=None) -> pd.DataFrame:
-    """Return a business-day panel with gaps of up to ``max_ffill`` days carried forward.
-
-    Columns: unique_id, region_id, item_id, ds, y, imputed (True where y was carried forward).
-    Each series starts at its first observation and runs to ``end`` (default: last date in
-    the data). Longer gaps stay NaN.
-    """
     df = prices[prices["price_type_id"] == price_type_id]
     if item_ids is not None:
         df = df[df["item_id"].isin(list(item_ids))]
@@ -44,7 +32,6 @@ def to_panel(prices: pd.DataFrame, price_type_id: int, item_ids=None, region_ids
             continue
         idx = pd.bdate_range(s.index.min(), end)
         s = s[~s.index.duplicated(keep="last")]
-        # Prices on weekends (rare) are dropped; the panel is Monday–Friday.
         raw = s.reindex(idx)
         filled = raw.ffill(limit=max_ffill)
         frames.append(pd.DataFrame({
@@ -61,7 +48,6 @@ def to_panel(prices: pd.DataFrame, price_type_id: int, item_ids=None, region_ids
 
 
 def last_values(panel: pd.DataFrame) -> pd.DataFrame:
-    """Last date and last non-missing value per series."""
     obs = panel.dropna(subset=["y"]).sort_values("ds")
     last = obs.groupby("unique_id").tail(1)[["unique_id", "ds", "y"]]
     return last.rename(columns={"ds": "last_ds", "y": "last_y"}).reset_index(drop=True)

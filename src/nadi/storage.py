@@ -1,16 +1,3 @@
-"""Parquet storage for the tidy price table, with upserts and a revision log.
-
-Layout under ``processed_dir``::
-
-    prices/pt=<price_type_id>/<year>.parquet   fact rows (all columns kept in each file)
-    revisions.parquet                          values that changed after first publication
-    regions.parquet, items.parquet, price_types.parquet   dimension tables
-
-The primary key is (date, price_type_id, region_id, item_id). An upsert inserts new keys,
-replaces changed prices and logs each change as a revision. Keys missing from a new
-download are kept as they were; a value turning into "-" is not treated as a deletion.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -56,7 +43,6 @@ class PriceStore:
         self.prices_dir = self.root / "prices"
         self.revisions_path = self.root / "revisions.parquet"
 
-    # ------------------------------------------------------------------ paths
     def partition_path(self, price_type_id: int, year: int) -> Path:
         return self.prices_dir / f"pt={int(price_type_id)}" / f"{int(year)}.parquet"
 
@@ -70,7 +56,6 @@ class PriceStore:
     def glob(self) -> str:
         return str(self.prices_dir / "pt=*" / "*.parquet")
 
-    # ------------------------------------------------------------------ writes
     def write_dims(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         regions_frame().to_parquet(self.root / "regions.parquet", index=False)
@@ -79,14 +64,13 @@ class PriceStore:
 
     def upsert(self, new: pd.DataFrame, detected_at: pd.Timestamp | None = None,
                log_revisions: bool = True) -> UpsertResult:
-        """Merge ``new`` rows into the store; return counts and the revisions found."""
         if new is None or new.empty:
             return UpsertResult()
         detected_at = jakarta_now() if detected_at is None else pd.Timestamp(detected_at)
         if detected_at.tzinfo is not None:
             detected_at = detected_at.tz_convert("Asia/Jakarta").tz_localize(None)
         new = coerce_prices(new[PRICE_COLUMNS]).drop_duplicates(KEY, keep="last")
-        new = new[new["price"] > 0]  # missing values (NaN, or 0 as PIHPS sometimes shows) are not stored
+        new = new[new["price"] > 0]  # NaN or 0 (as PIHPS sometimes shows) is not stored
         total = UpsertResult()
         for (pt, year), chunk in new.groupby([new["price_type_id"], new["date"].dt.year]):
             total = total + self._upsert_partition(int(pt), int(year), chunk, detected_at)
@@ -125,7 +109,6 @@ class PriceStore:
         _atomic_parquet(revisions, self.revisions_path)
 
     def replace_all(self, prices: pd.DataFrame) -> None:
-        """Rebuild every partition from one table (used by ``fetch`` to restore a bundle)."""
         prices = coerce_prices(prices[PRICE_COLUMNS])
         for old in self.partition_files():
             old.unlink()
@@ -133,10 +116,8 @@ class PriceStore:
             _atomic_parquet(chunk.sort_values(["region_id", "item_id", "date"]),
                             self.partition_path(int(pt), int(year)))
 
-    # ------------------------------------------------------------------ reads
     def read(self, price_type_ids=None, item_ids=None, region_ids=None, start=None, end=None,
              level: int | None = None) -> pd.DataFrame:
-        """Read prices with optional filters (pushed down to DuckDB)."""
         if not self.exists():
             return empty_prices()
         where, params = [], []
@@ -191,7 +172,6 @@ class PriceStore:
 
 
 def jakarta_now() -> pd.Timestamp:
-    """Current wall-clock time in Asia/Jakarta, without timezone info."""
     return pd.Timestamp.now(tz="Asia/Jakarta").tz_localize(None)
 
 

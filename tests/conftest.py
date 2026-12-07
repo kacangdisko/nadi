@@ -1,5 +1,3 @@
-"""Shared fixtures: a temporary project with a small synthetic price store (no network)."""
-
 from __future__ import annotations
 
 import shutil
@@ -21,7 +19,6 @@ VOL = {"com_3": 0.002, "com_11": 0.015, "com_14": 0.025, "com_16": 0.03}
 
 def synthetic_prices(n_days: int = 520, regions=REGIONS_SMALL, items=FOCUS, price_types=(1, 3),
                      end: str = "2026-11-27", seed: int = 0) -> pd.DataFrame:
-    """Random-walk prices on business days; national = mean of provinces; wholesale ≈ 85% of retail."""
     rng = np.random.default_rng(seed)
     dates = pd.bdate_range(end=end, periods=n_days)
     rows = []
@@ -44,7 +41,6 @@ def synthetic_prices(n_days: int = 520, regions=REGIONS_SMALL, items=FOCUS, pric
 
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch):
-    """A throw-away project root with the real settings and lighter model settings."""
     for var in ("NADI_CONFIG", "NADI_HOME", "NADI_DATA_URL"):
         monkeypatch.delenv(var, raising=False)
     (tmp_path / "configs").mkdir()

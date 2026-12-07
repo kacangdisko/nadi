@@ -1,14 +1,3 @@
-"""Turn PIHPS grid responses into tidy rows.
-
-A grid response looks like::
-
-    {"data": [{"no": "I", "name": "Cabai Merah", "level": 1, "01/12/2026": "67,000", ...},
-              {"no": 1, "name": "Cabai Merah Besar", "level": 2, "01/12/2026": "65,550", ...}]}
-
-Each row is matched to an item id by (level, name). Prices are strings with a thousands
-separator; ``"-"`` means no data that day.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -26,10 +15,6 @@ _DATE_KEY = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 
 
 def parse_price(value) -> float:
-    """``"63,750"`` -> 63750.0; ``"-"``, empty, junk, zero or negative -> NaN.
-
-    PIHPS occasionally shows 0 where no price was collected; a price is never zero.
-    """
     if value is None:
         return np.nan
     if isinstance(value, (int, float)):
@@ -47,7 +32,6 @@ def parse_price(value) -> float:
 
 def parse_grid(payload: dict, price_type_id: int, region_id: int,
                drop_missing: bool = True) -> pd.DataFrame:
-    """Parse one grid payload into tidy rows (see ``PRICE_COLUMNS``)."""
     rows = payload.get("data") or []
     lookup = item_lookup()
     records = []
@@ -79,7 +63,6 @@ def empty_prices() -> pd.DataFrame:
 
 
 def coerce_prices(df: pd.DataFrame) -> pd.DataFrame:
-    """Apply the canonical dtypes of the prices table."""
     out = df.copy()
     out["date"] = pd.to_datetime(out["date"]).astype("datetime64[ns]")
     out["price_type_id"] = out["price_type_id"].astype("int8")

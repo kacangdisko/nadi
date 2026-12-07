@@ -1,21 +1,3 @@
-"""Price-shock spillovers between regions.
-
-**Diebold–Yilmaz (2012)** connectedness from a VAR on weekly log price changes of six island
-groups, using the *generalized* forecast-error variance decomposition (Pesaran–Shin), which
-does not depend on how the variables are ordered:
-
-    θ_ij(H) = σ_jj⁻¹ Σ_h (e_i' A_h Σ e_j)² / Σ_h (e_i' A_h Σ A_h' e_i),  rows normalized to 1
-
-* total spillover index = 100 · Σ_{i≠j} θ̃_ij / N
-* "to others" from j = 100 · Σ_{i≠j} θ̃_ij / N   (column sums)
-* "from others" to i = 100 · Σ_{j≠i} θ̃_ij / N   (row sums)
-* net = to − from (positive = net transmitter of shocks)
-
-**Lead–lag network**: pairwise Granger-causality tests between provinces on weekly changes,
-with Benjamini–Hochberg FDR control. The edges show which provinces' price moves tend to
-precede which.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -30,7 +12,6 @@ log = logging.getLogger(__name__)
 
 
 def weekly_returns(panel: pd.DataFrame, item_id: str, freq: str = "W-FRI", by: str = "island") -> pd.DataFrame:
-    """Weekly log changes, one column per island group (``by='island'``) or province."""
     df = panel[(panel["item_id"] == item_id) & (panel["region_id"] != NATIONAL_REGION_ID)].dropna(subset=["y"])
     df = df.assign(ly=np.log(df["y"]))
     wk = (df.set_index("ds").groupby("region_id")["ly"].resample(freq).last().unstack(0))
@@ -57,7 +38,6 @@ def fit_var(returns: pd.DataFrame, max_lags: int = 4):
 
 
 def gfevd(var_result, horizon: int = 10) -> np.ndarray:
-    """Generalized FEVD matrix (N×N), rows normalized to sum to 1."""
     A = var_result.ma_rep(horizon - 1)  # (H, N, N), A[0] = I
     sigma = np.asarray(var_result.sigma_u)
     n = sigma.shape[0]
@@ -72,7 +52,6 @@ def gfevd(var_result, horizon: int = 10) -> np.ndarray:
 
 
 def connectedness_table(theta: np.ndarray, names) -> tuple[pd.DataFrame, float]:
-    """Diebold–Yilmaz table (in %) plus the total spillover index."""
     n = theta.shape[0]
     t = pd.DataFrame(theta * 100, index=names, columns=names)
     off = theta.copy()
@@ -121,7 +100,6 @@ def _granger_kwargs() -> dict:
 
 
 def granger_network(returns: pd.DataFrame, max_lag: int = 2, alpha: float = 0.05) -> pd.DataFrame:
-    """Pairwise Granger tests (does column a help predict column b?) with BH-FDR q-values."""
     from statsmodels.stats.multitest import multipletests
     from statsmodels.tsa.stattools import grangercausalitytests
 
@@ -138,7 +116,7 @@ def granger_network(returns: pd.DataFrame, max_lag: int = 2, alpha: float = 0.05
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 try:
-                    # statsmodels < 0.15 prints results unless verbose=False; 0.15 removed the argument.
+                    # statsmodels 0.15 removed `verbose`
                     res = grangercausalitytests(data, maxlag=max_lag, **kw)
                 except (ValueError, np.linalg.LinAlgError):
                     continue
@@ -147,7 +125,7 @@ def granger_network(returns: pd.DataFrame, max_lag: int = 2, alpha: float = 0.05
     out = pd.DataFrame(rows)
     if out.empty:
         return out
-    # Choosing the best lag per pair is a multiple test; correct for it (Bonferroni over lags).
+    # best lag per pair: Bonferroni over lags
     out["p_value"] = np.minimum(1.0, out["p_value"] * max_lag)
     out["q_value"] = multipletests(out["p_value"], method="fdr_bh")[1]
     out["significant"] = out["q_value"] < alpha

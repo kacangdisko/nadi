@@ -1,10 +1,3 @@
-"""Configuration loading and project paths.
-
-Settings come from ``configs/settings.yaml`` in the project root. A second YAML file
-(``--config`` on the CLI or the ``NADI_CONFIG`` environment variable) can override
-any key; nested mappings are merged key by key.
-"""
-
 from __future__ import annotations
 
 import copy
@@ -19,11 +12,6 @@ DEFAULT_CONFIG_NAME = "configs/settings.yaml"
 
 
 def find_project_root(start: Path | None = None) -> Path:
-    """Return the project root.
-
-    Order: ``NADI_HOME``; the first parent of ``start`` (or the cwd) that holds
-    ``configs/settings.yaml``; the repository this file was installed from; else the cwd.
-    """
     env = os.environ.get("NADI_HOME")
     if env:
         return Path(env).expanduser().resolve()
@@ -38,7 +26,6 @@ def find_project_root(start: Path | None = None) -> Path:
 
 
 def deep_merge(base: dict, override: dict) -> dict:
-    """Merge ``override`` into a copy of ``base`` (nested dicts merged, other values replaced)."""
     out = copy.deepcopy(base)
     for key, value in (override or {}).items():
         if isinstance(value, dict) and isinstance(out.get(key), dict):
@@ -50,8 +37,6 @@ def deep_merge(base: dict, override: dict) -> dict:
 
 @dataclass
 class Settings:
-    """Loaded settings plus resolved paths."""
-
     root: Path
     data: dict[str, Any]
 
@@ -62,7 +47,6 @@ class Settings:
         return self.data.get(key, default)
 
     def path(self, key: str) -> Path:
-        """Absolute path for a key in the ``paths`` section."""
         p = Path(self.data["paths"][key])
         return p if p.is_absolute() else self.root / p
 
@@ -97,12 +81,11 @@ class Settings:
 
 def load_settings(config: str | Path | None = None, root: str | Path | None = None,
                   overrides: dict | None = None) -> Settings:
-    """Load ``configs/settings.yaml`` from the project root, then apply overrides."""
     root_path = Path(root).resolve() if root else find_project_root()
     base_file = root_path / DEFAULT_CONFIG_NAME
     if base_file.exists():
         data = yaml.safe_load(base_file.read_text(encoding="utf-8")) or {}
-    else:  # installed without the repo: fall back to the copy shipped next to the package
+    else:  # installed without the repo: use the packaged copy
         data = yaml.safe_load(_packaged_default().read_text(encoding="utf-8")) or {}
     extra = config or os.environ.get("NADI_CONFIG")
     if extra:

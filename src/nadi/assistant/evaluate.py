@@ -1,11 +1,3 @@
-"""Execution-accuracy evaluation for Tanya Data.
-
-For every question in ``eval_questions.yaml``, the reference SQL and the model's SQL are run on
-the same database, and their results are compared as multisets of rows. Column names and
-order are ignored, numbers are rounded to 1 decimal and dates compared as YYYY-MM-DD.
-Running it calls the Gemini API once or twice per question, which costs API credits.
-"""
-
 from __future__ import annotations
 
 import math
@@ -51,7 +43,7 @@ def results_match(gold: pd.DataFrame, pred: pd.DataFrame) -> bool:
         return False
     if result_signature(gold) == result_signature(pred):
         return True
-    # Allow extra helper columns in the prediction if the gold columns' values all appear in each row.
+    # extra helper columns pass if every gold value appears in the row
     if pred.shape[1] > gold.shape[1]:
         g = [set(_norm_value(v) for v in r) for r in gold.itertuples(index=False)]
         p = [set(_norm_value(v) for v in r) for r in pred.itertuples(index=False)]

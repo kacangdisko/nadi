@@ -1,12 +1,3 @@
-"""Check the notebooks in notebooks/: valid notebook files whose code parses.
-
-    python scripts/check_notebooks.py
-
-Run in CI. Outputs, Colab metadata and edits made in Colab are all fine; what fails is a
-broken file or a code cell with a syntax error. Lines that Jupyter itself handles
-(``!shell`` commands and ``%magics``) are skipped.
-"""
-
 from __future__ import annotations
 
 import ast
@@ -26,7 +17,7 @@ def check(path: Path) -> list[str]:
     try:
         nb = nbf.read(path, as_version=4)
         nbf.validate(nb)
-    except Exception as err:  # noqa: BLE001 - unreadable or invalid notebook
+    except Exception as err:  # noqa: BLE001
         return [f"{path.name}: not a valid notebook ({err})"]
     errors = []
     for i, cell in enumerate(nb.cells):

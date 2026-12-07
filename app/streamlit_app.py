@@ -1,10 +1,3 @@
-"""NADI dashboard.
-
-Run with ``nadi app`` or ``streamlit run app/streamlit_app.py`` from the project root.
-On Streamlit Community Cloud, set the main file to ``app/streamlit_app.py`` and add the
-secrets ``NADI_DATA_URL`` (and optionally ``GEMINI_API_KEY``); see docs/RUNBOOK.md.
-"""
-
 from __future__ import annotations
 
 import os
@@ -15,7 +8,7 @@ APP_DIR = Path(__file__).resolve().parent
 ROOT = APP_DIR.parent
 try:
     import nadi  # noqa: F401
-except ImportError:  # running from a checkout without `pip install -e .`
+except ImportError:
     sys.path.insert(0, str(ROOT / "src"))
 os.environ.setdefault("NADI_HOME", str(ROOT))
 

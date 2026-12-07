@@ -1,11 +1,3 @@
-"""SQL guardrails for Tanya Data.
-
-The guard is one of three layers:
-1. this check: exactly one SELECT/WITH statement, and no DDL/DML, settings, extensions or file/table functions
-2. the database itself: tables are in-memory copies, with external access off and the configuration locked (``db.connect(safe=True)``)
-3. the result is capped at ``max_rows`` and the query is interrupted after ``timeout`` seconds
-"""
-
 from __future__ import annotations
 
 import re
@@ -16,7 +8,7 @@ import pandas as pd
 
 
 class UnsafeSQLError(ValueError):
-    """The SQL is not a single read-only SELECT over the allowed tables."""
+    ...
 
 
 _FORBIDDEN_WORDS = re.compile(
@@ -36,14 +28,12 @@ _BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 
 def _strip(sql: str) -> str:
-    """Remove comments and string literals so words inside quotes never trigger a rule."""
     s = _BLOCK_COMMENT.sub(" ", sql)
     s = _LINE_COMMENT.sub(" ", s)
     return _STRING.sub("''", s)
 
 
 def validate_sql(sql: str) -> str:
-    """Return the cleaned SQL or raise :class:`UnsafeSQLError`."""
     if not sql or not sql.strip():
         raise UnsafeSQLError("Empty query")
     cleaned = sql.strip().rstrip(";").strip()
@@ -68,7 +58,6 @@ def validate_sql(sql: str) -> str:
 
 
 def run_safe(con: duckdb.DuckDBPyConnection, sql: str, max_rows: int = 5000, timeout: float = 30.0) -> pd.DataFrame:
-    """Validate, cap the row count and run with a timeout."""
     cleaned = validate_sql(sql)
     wrapped = f"SELECT * FROM ({cleaned}) AS tanya_data_result LIMIT {int(max_rows)}"
     result: dict = {}
@@ -76,7 +65,7 @@ def run_safe(con: duckdb.DuckDBPyConnection, sql: str, max_rows: int = 5000, tim
     def work():
         try:
             result["df"] = con.execute(wrapped).df()
-        except Exception as err:  # noqa: BLE001 - re-raised in the caller thread
+        except Exception as err:  # noqa: BLE001
             result["err"] = err
 
     t = threading.Thread(target=work, daemon=True)

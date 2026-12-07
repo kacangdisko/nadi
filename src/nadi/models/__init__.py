@@ -1,5 +1,3 @@
-"""Model registry: ``make_model(name, settings)`` returns a fresh forecaster."""
-
 from __future__ import annotations
 
 from .base import Forecaster, interpolate_quantiles, qcol, quantile_columns

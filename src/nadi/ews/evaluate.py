@@ -1,23 +1,3 @@
-"""Event-based evaluation of the early-warning system.
-
-**Spike event**: on day t, the price ``horizon`` business days later is at least ``rise``
-above today's (``y[t+20] / y[t] − 1 ≥ 10%`` by default).
-
-The historical evaluation replays the momentum and disparity signals day by day; both
-use only past data. The forecast signal is scored separately on the backtest cutoffs,
-because it needs a fresh model fit at each date.
-
-Reported:
-
-* **Day-level**: precision = P(spike | alert ≥ level), recall = P(alert ≥ level | spike),
-  false-alarm rate, and the base rate of spikes.
-* **Episode-level**: an episode is a run of consecutive spike days. Its *realization
-  date* is the first day the price actually reaches +``rise`` over the episode's starting
-  price. An episode is *caught* if an alert fires between ``horizon`` days before the
-  episode starts and the realization date. *Lead time* is the number of business days
-  from that first alert to the realization date.
-"""
-
 from __future__ import annotations
 
 import numpy as np
@@ -32,14 +12,14 @@ def label_spikes(panel: pd.DataFrame, horizon: int = 20, rise: float = 0.10) -> 
     fut = df.groupby("unique_id", sort=False)["y"].shift(-horizon)
     df["future_change"] = fut / df["y"] - 1
     df["spike"] = (df["future_change"] >= rise).astype("boolean")
-    df.loc[df["future_change"].isna(), "spike"] = pd.NA  # the future is not known yet
+    df.loc[df["future_change"].isna(), "spike"] = pd.NA
     return df
 
 
 def historical_levels(panel: pd.DataFrame, settings) -> pd.DataFrame:
     e = settings["ews"]
     sig = compute_signals(panel, int(e["momentum_window"]), int(e["zscore_lookback"]), float(e.get("z_scale_floor", 0.01)))
-    sig["forecast_rise"] = np.nan  # not available day by day
+    sig["forecast_rise"] = np.nan
     sig["reference_gap"] = np.nan
     if e.get("reference_prices"):
         ref = sig["item_id"].map({str(k): float(v) for k, v in e["reference_prices"].items()})
@@ -73,7 +53,6 @@ def day_level_metrics(levels: pd.DataFrame, spikes: pd.DataFrame) -> pd.DataFram
 
 def episode_metrics(levels: pd.DataFrame, spikes: pd.DataFrame, horizon: int = 20, rise: float = 0.10,
                     min_level: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return (episodes table, summary)."""
     df = spikes.merge(levels[["unique_id", "ds", "level"]], on=["unique_id", "ds"], how="left")
     episodes = []
     for uid, g in df.groupby("unique_id", sort=False):
@@ -120,7 +99,6 @@ def episode_metrics(levels: pd.DataFrame, spikes: pd.DataFrame, horizon: int = 2
 
 def forecast_signal_metrics(backtest_preds: pd.DataFrame, horizon: int = 20, rise: float = 0.10,
                             thresholds=(0.05, 0.10, 0.15)) -> pd.DataFrame:
-    """Score 'forecast rise ≥ threshold' against realized spikes on the backtest cutoffs."""
     p = backtest_preds[backtest_preds["h"] == horizon].dropna(subset=["y", "last_y"]).copy()
     if p.empty:
         return pd.DataFrame()

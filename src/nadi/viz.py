@@ -1,18 +1,3 @@
-"""Chart style shared by the dashboard and the notebooks (Plotly).
-
-Colour rules (validated reference palette, light and dark modes):
-
-* categorical slots in a fixed order, never cycled; a series keeps its colour when others
-  are added or removed (callers pass an entity → colour mapping);
-* one-hue blue ramp for magnitude; low values recede toward the surface in both modes;
-* blue↔red for polarity (e.g. net transmitter vs receiver);
-* status colours only for alert levels, always with a shape and a label;
-* 2px lines, a legend for two or more series, direct end labels for up to four,
-  no dual axes, recessive solid gridlines, text in the text inks.
-
-Every function takes ``mode="light" | "dark"``.
-"""
-
 from __future__ import annotations
 
 import numpy as np
@@ -49,13 +34,11 @@ def status_label(level: int) -> str:
 
 
 def fixed_colors(order: list, mode: str = "light") -> dict:
-    """Colours by position in a canonical order (fixed sets such as models or years); at most 8."""
     pal = CATEGORICAL[mode]
     return {e: pal[i] for i, e in enumerate(list(order)[:MAX_SERIES])}
 
 
 def seq_scale(mode: str = "light") -> list:
-    """Plotly colourscale for magnitude: low values recede toward the surface (light on light, dark on dark)."""
     ramp = SEQUENTIAL if mode == "light" else SEQUENTIAL[::-1]
     return [[i / (len(ramp) - 1), h] for i, h in enumerate(ramp)]
 
@@ -99,10 +82,6 @@ def line_chart(df: pd.DataFrame, x: str, y: str, series: str | None = None, *, c
                mode: str = "light", title: str | None = None, y_title: str | None = "Rp/kg", height: int = 400,
                hover_fmt: str = ",.0f", direct_labels: bool = True, ref_y: float | None = None,
                ref_label: str | None = None) -> go.Figure:
-    """One line per series (2px), legend for ≥2 series, direct end labels for ≤4.
-
-    ``colors`` maps series value → colour; without it, series get slots in order of appearance.
-    """
     fig = go.Figure()
     c = CHROME[mode]
     groups = [(None, df)] if series is None else [(k, g) for k, g in df.groupby(series, sort=False, observed=True)]
@@ -142,7 +121,6 @@ def bar_chart(df: pd.DataFrame, category: str, value: str, *, mode: str = "light
               x_title: str | None = None, color: str | None = None, colors: list | None = None, fmt: str = ",.0f",
               ref_x: float | None = None, ref_label: str | None = None, height: int | None = None,
               text_fmt=None) -> go.Figure:
-    """Horizontal ranking bars from zero (largest on top), single hue unless ``colors`` gives one per bar."""
     c = CHROME[mode]
     d = df.sort_values(value, ascending=True)
     if colors is not None:
@@ -169,8 +147,6 @@ def bar_chart(df: pd.DataFrame, category: str, value: str, *, mode: str = "light
 def dot_chart(df: pd.DataFrame, category: str, value: str, *, mode: str = "light", title: str | None = None,
               x_title: str | None = None, fmt: str = ",.0f", ref_x: float | None = None, ref_label: str | None = None,
               height: int | None = None) -> go.Figure:
-    """Ranked dot plot (largest on top) for levels whose differences matter more than their distance
-    from zero, e.g. prices across provinces; the axis does not start at zero."""
     c = CHROME[mode]
     d = df.sort_values(value, ascending=True)
     fig = go.Figure(go.Scatter(
@@ -213,7 +189,6 @@ def _with_coords(df: pd.DataFrame) -> pd.DataFrame:
 def value_map(df: pd.DataFrame, value: str, *, mode: str = "light", title: str | None = None,
               colorbar_title: str = "Rp/kg", fmt: str = ",.0f", height: int = 460,
               hover_extra: str | None = None) -> go.Figure:
-    """Province markers coloured by a magnitude (one-hue blue ramp). Needs ``region_id``."""
     c = CHROME[mode]
     d = _with_coords(df)
     hover = "<b>%{customdata[0]}</b><br>" + f"%{{marker.color:{fmt}}}"
@@ -233,7 +208,6 @@ def value_map(df: pd.DataFrame, value: str, *, mode: str = "light", title: str |
 
 def status_map(df: pd.DataFrame, *, level: str = "level", mode: str = "light", title: str | None = None,
                height: int = 460, hover: str | None = None) -> go.Figure:
-    """Province markers by alert level: status colour + shape + legend label, never colour alone."""
     c = CHROME[mode]
     d = _with_coords(df)
     fig = go.Figure()
@@ -271,7 +245,6 @@ def heatmap(pivot: pd.DataFrame, *, mode: str = "light", title: str | None = Non
 def forecast_chart(hist: pd.DataFrame, fc: pd.DataFrame, *, mode: str = "light", title: str | None = None,
                    x: str = "tanggal", y: str = "harga", lo: str = "batas_bawah", mid: str = "median",
                    hi: str = "batas_atas", height: int = 430) -> go.Figure:
-    """History (slot 1) + forecast median (slot 2) with its 10–90% band, starting at the last observation."""
     c = CHROME[mode]
     blue, orange = CATEGORICAL[mode][0], CATEGORICAL[mode][1]
     last_ds, last_y = hist[x].iloc[-1], hist[y].iloc[-1]

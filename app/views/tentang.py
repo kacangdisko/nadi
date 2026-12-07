@@ -1,5 +1,3 @@
-"""Tentang: what NADI is, where the data comes from, methods, limits and disclaimer."""
-
 from __future__ import annotations
 
 import streamlit as st

@@ -1,18 +1,3 @@
-"""Wrappers for pretrained time-series foundation models (zero-shot).
-
-| Model        | Package (pinned in its notebook)        | Checkpoint                         | Licence        |
-|--------------|-----------------------------------------|------------------------------------|----------------|
-| Chronos-2    | chronos-forecasting 3.0.0               | amazon/chronos-2                   | Apache-2.0     |
-| Chronos-Bolt | chronos-forecasting 3.0.0               | amazon/chronos-bolt-base / -small  | Apache-2.0     |
-| TimesFM 3.0  | timesfm[torch] 3.0.2                    | google/timesfm-3.0-pytorch         | see model card |
-| TimesFM 2.5  | timesfm[torch] 3.0.2                    | google/timesfm-2.5-200m-pytorch    | Apache-2.0     |
-| Moirai 2.0   | uni2ts 2.0.0 (installed with --no-deps) | Salesforce/moirai-2.0-R-small      | CC-BY-NC-4.0   |
-
-Each model gets the last ``context_length`` prices of every series (gaps filled by
-interpolation) and returns quantiles. The libraries are imported lazily, so the core
-package works without PyTorch.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -55,8 +40,6 @@ class _FoundationBase(Forecaster):
 
 
 class ChronosForecaster(_FoundationBase):
-    """Chronos-2 (default) or Chronos-Bolt through ``BaseChronosPipeline``."""
-
     def __init__(self, model_id: str = "amazon/chronos-2", name: str | None = None, **kw):
         super().__init__(model_id, **kw)
         self.name = name or ("chronos2" if "chronos-2" in model_id else
@@ -89,8 +72,6 @@ class ChronosForecaster(_FoundationBase):
 
 
 class TimesFMForecaster(_FoundationBase):
-    """TimesFM 3.0 (default) or TimesFM 2.5."""
-
     def __init__(self, model_id: str = "google/timesfm-3.0-pytorch", name: str | None = None, **kw):
         super().__init__(model_id, **kw)
         self.name = name or ("timesfm25" if "2.5" in model_id else "timesfm")
@@ -126,8 +107,6 @@ class TimesFMForecaster(_FoundationBase):
 
 
 class MoiraiForecaster(_FoundationBase):
-    """Moirai 2.0 through ``uni2ts.model.moirai2``."""
-
     name = "moirai2"
 
     def __init__(self, model_id: str = "Salesforce/moirai-2.0-R-small", **kw):

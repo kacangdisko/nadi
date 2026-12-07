@@ -1,14 +1,3 @@
-"""Shared helpers for the NADI dashboard: data access, colours and chart styling.
-
-Colour rules (validated reference palette, light and dark):
-
-* categorical slots in a fixed order, never cycled; a series keeps its colour when the
-  selection changes (``color_map``);
-* one-hue blue ramp for magnitude (maps, heatmaps), blue↔red with a gray midpoint for polarity;
-* status colours are reserved for alert levels and always come with an icon and a label;
-* text uses the text inks, never a series colour; every chart has a table view.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -29,7 +18,7 @@ from nadi.config import load_settings
 from nadi.db import connect
 from nadi.pipeline import BUNDLE_MARKER, fetch
 from nadi.reference import REGIONS
-from nadi.viz import (  # noqa: F401 - re-exported for the views
+from nadi.viz import (  # noqa: F401
     CATEGORICAL,
     CHROME,
     MAX_SERIES,
@@ -44,23 +33,20 @@ from nadi.viz import (  # noqa: F401 - re-exported for the views
 
 log = logging.getLogger("nadi.app")
 
-# ----------------------------------------------------------------------------- palette (shared with notebooks)
 STATUS_ICONS = {0: ":material/check_circle:", 1: ":material/visibility:", 2: ":material/warning:",
                 3: ":material/report:"}
 QUALITY_LEVEL = {"PASS": 0, "WARN": 1, "FAIL": 3}
 
 
 def mode() -> str:
-    """'light' or 'dark', following the viewer's Streamlit theme."""
     try:
         kind = st.context.theme.type
-    except Exception:  # noqa: BLE001 - older Streamlit or no context
+    except Exception:  # noqa: BLE001
         kind = None
     return "dark" if kind == "dark" else "light"
 
 
 def status_chip(label: str, level: int) -> str:
-    """Inline HTML chip: coloured glyph + label in the normal text colour."""
     color = STATUS_COLORS[int(level)]
     glyph = STATUS_GLYPHS[int(level)]
     return (f"<span style='display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;"
@@ -69,12 +55,10 @@ def status_chip(label: str, level: int) -> str:
 
 
 def legend_chip(label: str, color: str, glyph: str = "■") -> str:
-    """Inline HTML legend key for a non-status colour (e.g. the two poles of a diverging encoding)."""
     return (f"<span style='display:inline-flex;align-items:center;gap:6px'><span style='color:{color}'>{glyph}</span>"
             f"<span>{label}</span></span>")
 
 
-# ----------------------------------------------------------------------------- formatting
 def rupiah(x) -> str:
     if x is None or (isinstance(x, float) and np.isnan(x)):
         return "–"
@@ -101,7 +85,6 @@ def item_sort_key(item_id: str) -> tuple:
     return (kind != "com", int(num) if num.isdigit() else 0)
 
 
-# ----------------------------------------------------------------------------- settings & secrets
 @st.cache_resource(show_spinner=False)
 def settings():
     s = load_settings()
@@ -113,19 +96,17 @@ SECRET_KEYS = ("GEMINI_API_KEY", "NADI_DATA_URL", "NADI_LLM_MODEL")
 
 
 def load_secrets() -> None:
-    """Copy Streamlit secrets (Streamlit Cloud) into environment variables, if any."""
     for key in SECRET_KEYS:
         if os.environ.get(key):
             continue
         try:
             value = st.secrets.get(key)
-        except Exception:  # noqa: BLE001 - no secrets.toml is fine
+        except Exception:  # noqa: BLE001
             return
         if value:
             os.environ[key] = str(value)
 
 
-# ----------------------------------------------------------------------------- data sync
 REFRESH_SECONDS = 6 * 3600
 _FETCH_LOCK = threading.Lock()
 
@@ -144,12 +125,6 @@ def _fresh_bundle() -> bool:
 
 
 def sync_data() -> dict:
-    """Make sure there is data to show.
-
-    * Data built on this machine (no bundle marker) is used as is and never overwritten.
-    * Otherwise, when a data URL is set (``publish.data_url`` or ``NADI_DATA_URL``),
-      the published bundle is downloaded, and downloaded again after six hours.
-    """
     s = settings()
     url = s.data_url
     if has_local_prices() and not _marker().exists():
@@ -166,7 +141,7 @@ def sync_data() -> dict:
                 manifest = fetch(s, url)
             st.cache_data.clear()
             return {"source": "bundle", "manifest": manifest}
-        except Exception as err:  # noqa: BLE001 - show the problem, keep any older copy
+        except Exception as err:  # noqa: BLE001
             log.warning("Fetching the data bundle failed: %s", err)
             return {"source": "bundle" if has_local_prices() else "none", "error": str(err)}
 
@@ -175,7 +150,6 @@ _SIG = {"t": 0.0, "v": ""}
 
 
 def data_signature() -> str:
-    """Hash of file names, sizes and mtimes; changes whenever the data on disk changes."""
     now = time.monotonic()
     if now - _SIG["t"] < 3 and _SIG["v"]:
         return _SIG["v"]
@@ -190,14 +164,12 @@ def data_signature() -> str:
     return _SIG["v"]
 
 
-# ----------------------------------------------------------------------------- queries
 @st.cache_resource(show_spinner=False, max_entries=4)
 def _connection(sig: str, safe: bool):
     return connect(settings(), safe=safe)
 
 
 def cursor(safe: bool = False):
-    """A cursor on the shared in-memory database (``safe=True``: locked down, for Tanya Data)."""
     return _connection(data_signature(), safe).cursor()
 
 
@@ -251,7 +223,6 @@ def data_as_of():
 
 
 def require_data() -> None:
-    """Stop the page with set-up instructions when no price data is loaded."""
     if "harga" in relations():
         return
     st.title("NADI")
@@ -273,9 +244,7 @@ nadi quality && nadi forecast && nadi alerts && nadi spillover
     st.stop()
 
 
-# ----------------------------------------------------------------------------- colours per entity
 def color_map(key: str, entities: list) -> dict:
-    """Stable colour per entity: a series keeps its slot when others are added or removed."""
     registry = st.session_state.setdefault("_color_slots", {}).setdefault(key, {})
     for e in list(registry):
         if e not in entities:
@@ -289,7 +258,6 @@ def color_map(key: str, entities: list) -> dict:
 
 
 def fixed_colors(order: list) -> dict:
-    """Colours by position in a canonical order (for fixed sets such as models or years)."""
     return viz.fixed_colors(order, mode())
 
 
@@ -297,7 +265,6 @@ def seq_scale() -> list:
     return viz.seq_scale(mode())
 
 
-# ----------------------------------------------------------------------------- charts (nadi.viz in the viewer's mode)
 def style(fig: go.Figure, **kw) -> go.Figure:
     return viz.style(fig, mode=mode(), **kw)
 
@@ -308,7 +275,6 @@ def show(fig: go.Figure, key: str) -> None:
 
 def table_view(df: pd.DataFrame, name: str, *, label: str = "Lihat sebagai tabel", column_config: dict | None = None,
                expanded: bool = False) -> None:
-    """Expandable table with a CSV download: the accessible twin of every chart."""
     with st.expander(label, expanded=expanded, icon=":material/table:"):
         st.dataframe(df, hide_index=True, column_config=column_config)
         st.download_button("Unduh CSV", df.to_csv(index=False).encode("utf-8"), file_name=f"{name}.csv",
@@ -317,7 +283,6 @@ def table_view(df: pd.DataFrame, name: str, *, label: str = "Lihat sebagai tabel
 
 def line_chart(df: pd.DataFrame, x: str, y: str, series: str | None = None, *, key: str, colors: dict | None = None,
                **kw) -> go.Figure:
-    """Line chart; without ``colors`` each series keeps a stable colour across reruns (``color_map``)."""
     if series is not None and colors is None:
         colors = color_map(key, list(pd.unique(df[series])))
     return viz.line_chart(df, x, y, series, colors=colors, mode=mode(), **kw)
@@ -348,7 +313,6 @@ def forecast_chart(hist: pd.DataFrame, fc: pd.DataFrame, **kw) -> go.Figure:
 
 
 def auto_chart(df: pd.DataFrame, chart: dict | None, key: str) -> None:
-    """Draw a Tanya Data / template result as suggested by its chart spec, or fall back to the table."""
     chart = chart or {}
     kind = chart.get("kind", "table")
     x, y, color = chart.get("x") or "", chart.get("y") or "", chart.get("color") or ""
@@ -377,12 +341,11 @@ def auto_chart(df: pd.DataFrame, chart: dict | None, key: str) -> None:
             name_to_id = {v[0]: k for k, v in REGIONS.items()}
             d = df.assign(region_id=df["provinsi"].map(name_to_id)).dropna(subset=["region_id"])
             show(value_map(d, num, colorbar_title=num), key=f"{key}_fig")
-    except Exception as err:  # noqa: BLE001 - a chart is optional; the table always shows
+    except Exception as err:  # noqa: BLE001
         log.info("chart skipped: %s", err)
     st.dataframe(df, hide_index=True)
 
 
-# ----------------------------------------------------------------------------- sidebar
 def sidebar(status: dict) -> None:
     with st.sidebar:
         as_of = data_as_of()

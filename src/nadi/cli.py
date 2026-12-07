@@ -1,8 +1,3 @@
-"""Command-line interface: ``nadi <command> [options]``.
-
-Run ``nadi --help`` or ``nadi <command> --help`` for details.
-"""
-
 from __future__ import annotations
 
 import argparse

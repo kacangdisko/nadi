@@ -1,14 +1,3 @@
-"""HTTP client for the public PIHPS Nasional price tables.
-
-Endpoints (base ``https://www.bi.go.id/hargapangan/WebSite/TabelHarga``):
-
-* ``GetRefPriceType``, ``GetRefProvince``, ``GetRefCommodityAndCategory``: reference lists
-* ``GetGridDataDaerah``: price grid (rows = category/commodity, columns = dates)
-
-One grid request covers one region: asking for several provinces returns one combined
-series, so callers loop over regions. ``province_id=""`` gives the national series.
-"""
-
 from __future__ import annotations
 
 import gzip
@@ -31,13 +20,11 @@ log = logging.getLogger(__name__)
 
 
 class PihpsError(RuntimeError):
-    """Raised when PIHPS keeps failing after all retries."""
+    ...
 
 
 @dataclass(frozen=True)
 class GridRequest:
-    """One grid request: a price type, a region (0 = national) and a date range."""
-
     price_type_id: int
     region_id: int
     start: date
@@ -51,7 +38,7 @@ class GridRequest:
             "province_id": "" if self.region_id == NATIONAL_REGION_ID else str(self.region_id),
             "regency_id": "",
             "market_id": "",
-            "tipe_laporan": "1",  # daily report
+            "tipe_laporan": "1",
             "start_date": self.start.isoformat(),
             "end_date": self.end.isoformat(),
         }
@@ -59,7 +46,7 @@ class GridRequest:
     def cache_path(self, raw_dir: Path, kind: str = "backfill") -> Path:
         name = f"{self.start:%Y%m%d}_{self.end:%Y%m%d}"
         if tuple(sorted(self.comcat_ids)) != tuple(sorted(COMMODITY_IDS)):
-            # A subset of commodities gets its own cache file, so it is never mistaken for a full download.
+            # subsets get their own cache file
             digest = hashlib.sha1(",".join(sorted(self.comcat_ids)).encode()).hexdigest()[:8]
             name += f"_c{digest}"
         name += ".json.gz"
@@ -67,8 +54,6 @@ class GridRequest:
 
 
 class PihpsClient:
-    """Small, polite client: retries with backoff, a per-thread delay and a neutral User-Agent."""
-
     def __init__(self, base_url: str, timeout: float = 240, max_retries: int = 4,
                  min_delay: float = 1.0, user_agent: str = "nadi/0.1",
                  session: requests.Session | None = None):
@@ -91,7 +76,7 @@ class PihpsClient:
             user_agent=src.get("user_agent", "nadi/0.1"),
         )
 
-    # requests.Session is not guaranteed thread-safe, so each worker thread gets its own.
+    # requests.Session is not thread-safe
     def _sess(self) -> requests.Session:
         if self._session is not None:
             return self._session
@@ -130,7 +115,6 @@ class PihpsClient:
                     time.sleep(self.min_delay)
         raise PihpsError(f"{endpoint} failed after {self.max_retries} attempts: {last_err}")
 
-    # Reference lists -------------------------------------------------------------------
     def price_types(self) -> list[dict]:
         return self.get_json("GetRefPriceType")["data"]
 
@@ -140,13 +124,11 @@ class PihpsClient:
     def commodities(self) -> list[dict]:
         return self.get_json("GetRefCommodityAndCategory")["data"]
 
-    # Prices ----------------------------------------------------------------------------
     def grid(self, req: GridRequest) -> dict[str, Any]:
         return self.get_json("GetGridDataDaerah", req.params())
 
     def grid_cached(self, req: GridRequest, raw_dir: Path, kind: str = "backfill",
                     refresh: bool = False) -> dict[str, Any]:
-        """Return the grid for ``req``, reading/writing a gzip JSON cache under ``raw_dir``."""
         path = req.cache_path(raw_dir, kind)
         if path.exists() and not refresh:
             return read_raw(path)
@@ -156,7 +138,6 @@ class PihpsClient:
 
 
 def write_raw(path: Path, payload: dict, req: GridRequest | None = None) -> None:
-    """Write a raw response (plus request metadata) atomically as gzip JSON."""
     path.parent.mkdir(parents=True, exist_ok=True)
     record = {"fetched_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "payload": payload}
     if req is not None:

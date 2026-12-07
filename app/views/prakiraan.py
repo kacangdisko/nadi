@@ -1,5 +1,3 @@
-"""Prakiraan: 20-business-day forecasts with intervals, plus the backtest leaderboard."""
-
 from __future__ import annotations
 
 import pandas as pd
@@ -66,8 +64,7 @@ def _backtest_section() -> None:
     if summary is None or summary.empty:
         st.info("Belum ada hasil backtest. Jalankan `nadi backtest` lalu `nadi evaluate` (atau notebook 02–06).")
         return
-    # Naive is 1 by definition (the reference line); seasonal naive equals it at the scored horizons
-    # (multiples of the 5-day season). Leaving both out keeps the chart within 8 distinct hues.
+    # naive is the reference line (= 1); snaive equals it at the scored horizons
     present = set(summary["model"])
     order = [m for m in MODEL_NAMES if m in present and m not in ("naive", "snaive")]
     order += sorted(present - set(MODEL_NAMES))
@@ -88,7 +85,7 @@ def _backtest_section() -> None:
                             hover_fmt=".3f", ref_y=1.0, direct_labels=len(shown) <= 4, height=400)
         fig.update_traces(mode="lines+markers", marker=dict(size=8), selector=dict(mode="lines"))
         fig.update_xaxes(title_text="Horizon (hari kerja)", tickmode="array", tickvals=sorted(d["h"].unique()))
-        if len(shown) > 4:  # a multi-row legend above the plot would run into the title: one column on the right
+        if len(shown) > 4:
             fig.update_layout(legend=dict(orientation="v", yanchor="top", y=1, xanchor="left", x=1.02))
         ui.show(fig, key="bt_chart")
         note = ("Naive tidak digambar karena bernilai 1 menurut definisi (garis acuan); seasonal naive sama dengan "

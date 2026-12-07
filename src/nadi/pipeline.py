@@ -1,18 +1,3 @@
-"""High-level steps used by the CLI, the notebooks and the daily job.
-
-Outputs (``data/outputs``):
-
-* forecasts.parquet: production forecasts, h = 1..H for every focus series
-* alerts.parquet: latest alert per focus series; alerts_history.parquet: one row per series per run date
-* spillover_directional / spillover_pairs / spillover_rolling / granger_edges .parquet
-
-Reports (``reports/``):
-
-* quality/latest.{json,md}
-* backtest/preds_<model>.parquet, summary.csv, summary_by_item.csv, dm_test.csv, leaderboard.md
-* ews/day_level.csv, ews/episode_summary.csv, ews/forecast_signal.csv
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -51,19 +36,11 @@ REPORT_FILES = {"quality/latest.json": "quality_report.json", "quality/latest.md
                 "ews/forecast_signal.csv": "ews_forecast_signal.csv"}
 
 
-# ----------------------------------------------------------------------------- data access
 def load_prices(settings, **filters) -> pd.DataFrame:
     return PriceStore(settings.processed_dir).read(**filters)
 
 
 def clean_prices(settings, prices: pd.DataFrame, despike: bool = True) -> pd.DataFrame:
-    """Prices fit for modelling. The store keeps every value as published; this drops
-
-    * implausible prices (outside ``quality.price_bounds``), and
-    * one-day spike-and-revert values (a jump of more than ``quality.spike_k`` robust sigmas
-      that reverses the next day), which are almost always data-entry errors.
-
-    Both are listed in the quality report."""
     q = settings["quality"]
     ok = within_bounds(prices, q.get("price_bounds", {}))
     if (~ok).any():
@@ -82,7 +59,6 @@ def clean_prices(settings, prices: pd.DataFrame, despike: bool = True) -> pd.Dat
 
 
 def focus_panels(settings, prices: pd.DataFrame | None = None, end=None) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(retail panel, wholesale panel) for the focus commodities."""
     f = settings["focus"]
     items = f["commodities"]
     pts = [int(f["price_type_id"]), int(f["wholesale_price_type_id"])]
@@ -96,16 +72,8 @@ def focus_panels(settings, prices: pd.DataFrame | None = None, end=None) -> tupl
     return panel, wholesale
 
 
-# ----------------------------------------------------------------------------- backtests
 def backtest_cutoffs(settings, panel: pd.DataFrame, out_dir: Path, n_cutoffs: int | None = None,
                      step: int | None = None, horizon: int | None = None, new: bool = False) -> list[pd.Timestamp]:
-    """Cutoffs shared by every backtest run.
-
-    The first run saves them to ``<out_dir>/cutoffs.json``; later runs (other models, other
-    notebooks, a later day with more data) reuse them, so all models are scored on the same
-    dates. Pass ``new=True`` (CLI ``--new-cutoffs``) to start a fresh evaluation design;
-    remove the old ``preds_*.parquet`` files at the same time.
-    """
     fc = settings["forecast"]
     h = int(horizon or fc["horizon"])
     path = Path(out_dir) / "cutoffs.json"
@@ -209,7 +177,6 @@ def best_model(settings, metric: str = "MAE", horizon: int | None = None) -> str
     return None if s.empty else str(s.sort_values(metric).iloc[0]["model"])
 
 
-# ----------------------------------------------------------------------------- production
 def make_forecasts(settings, model: str | None = None, panel=None, wholesale=None) -> pd.DataFrame:
     fc = settings["forecast"]
     name = model or fc["production_model"]
@@ -301,7 +268,6 @@ def make_spillover(settings, panel=None) -> dict[str, pd.DataFrame]:
     return result
 
 
-# ----------------------------------------------------------------------------- publish
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -311,7 +277,6 @@ def _sha256(path: Path) -> str:
 
 
 def bundle(settings) -> Path:
-    """Collect everything the dashboard and notebooks need into ``dist/`` plus a manifest."""
     dist = settings.dist_dir
     if dist.exists():
         shutil.rmtree(dist)
@@ -347,7 +312,6 @@ def bundle(settings) -> Path:
 
 
 def fetch(settings, url: str | None = None, timeout: int = 300) -> dict:
-    """Download a published bundle and restore it into the local data folders."""
     url = (url or settings.data_url).rstrip("/")
     if not url:
         raise ValueError("No data URL: pass --url or set publish.data_url / NADI_DATA_URL")
@@ -367,8 +331,7 @@ def fetch(settings, url: str | None = None, timeout: int = 300) -> dict:
             raise ValueError(f"Checksum mismatch for {name}")
     restore_bundle(settings, tmp)
     shutil.rmtree(tmp, ignore_errors=True)
-    # Marks the local data as a downloaded copy, so the dashboard may refresh it later
-    # (data you built yourself has no marker and is never overwritten by the dashboard).
+    # marks a downloaded copy; locally built data is never overwritten
     (settings.processed_dir / BUNDLE_MARKER).write_text(json.dumps({**manifest, "url": url}, indent=2), encoding="utf-8")
     return manifest
 
@@ -392,10 +355,8 @@ def restore_bundle(settings, folder: Path) -> None:
             shutil.copy2(folder / name, dest)
 
 
-# ----------------------------------------------------------------------------- daily
 def daily(settings, end: date | None = None, skip_update: bool = False, spillover: str = "auto",
           allow_fail: bool = False) -> int:
-    """update → quality → forecast → alerts → spillover → bundle. Returns a process exit code."""
     from .ingest.jobs import update
 
     settings.ensure_dirs()

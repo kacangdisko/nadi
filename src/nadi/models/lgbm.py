@@ -1,22 +1,3 @@
-"""Global LightGBM quantile model, direct multi-horizon.
-
-One model per (horizon knot, quantile) is trained on *all* series together, so cabai in
-Aceh learns from cabai in Jawa Timur. The target is the log change
-``log y[t+h] - log y[t]``. Every feature at time t uses data up to t only:
-
-* momentum: log returns over 1–250 business days
-* volatility: rolling std of daily returns (5/20/60 days)
-* level: distance from the 20/60/250-day moving averages; position in the 60-day range
-* wholesale gap: retail vs Pedagang Besar price (a leading indicator) and wholesale momentum
-* national gap: region vs national price for the same item, and national momentum
-* calendar at t and at the target date: days to Idul Fitri, Ramadan, Idul Adha, Natal,
-  season of the year
-* categories: item, region, island group
-
-Predictions are made at the knots (e.g. h = 1, 5, 10, 15, 20). The log change is
-interpolated linearly in between, starting from 0 at h = 0.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -36,7 +17,6 @@ _ISLAND_CATS = sorted({v[1] for v in REGIONS.values()})
 
 
 def build_features(panel: pd.DataFrame, wholesale: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Features for every (series, ds) row of ``panel``; only past data is used."""
     df = panel.sort_values(["unique_id", "ds"]).reset_index(drop=True).copy()
     df["ly"] = np.log(df["y"])
     g = df.groupby("unique_id", sort=False)["ly"]
@@ -55,13 +35,11 @@ def build_features(panel: pd.DataFrame, wholesale: pd.DataFrame | None = None) -
     df["range_60"] = np.log(mx) - np.log(mn)
     df["pos_60"] = (df["ly"] - np.log(mn)) / df["range_60"].replace(0, np.nan)
 
-    # National price for the same item (region 0), if it is part of the panel.
     nat = df.loc[df["region_id"] == NATIONAL_REGION_ID, ["item_id", "ds", "ly", "ret_20"]]
     nat = nat.rename(columns={"ly": "nat_ly", "ret_20": "nat_ret_20"})
     df = df.merge(nat, on=["item_id", "ds"], how="left")
     df["nat_gap"] = df["ly"] - df["nat_ly"]
 
-    # Wholesale (Pedagang Besar) price for the same region and item.
     if wholesale is not None and len(wholesale):
         w = wholesale[["region_id", "item_id", "ds", "y"]].copy()
         w = w.sort_values(["region_id", "item_id", "ds"])
@@ -96,7 +74,6 @@ TARGET_CAL = ["doy_sin", "doy_cos", "days_to_eid", "ramadan", "days_to_adha", "d
 
 
 def horizon_frame(feats: pd.DataFrame, h: int, with_target: bool) -> pd.DataFrame:
-    """Add target-date calendar features (and the target itself) for horizon ``h``."""
     target_ds = feats["ds"] + pd.offsets.BDay(h)
     cal = calendar_features(target_ds, prefix="T_")[[f"T_{c}" for c in TARGET_CAL]]
     out = pd.concat([feats.reset_index(drop=True), cal.reset_index(drop=True)], axis=1)
@@ -111,18 +88,17 @@ def feature_names() -> list[str]:
     return BASE_FEATURES + [f"T_{c}" for c in TARGET_CAL]
 
 
-
 def _import_lightgbm():
-    """Import LightGBM, with a clear hint when its OpenMP runtime is missing (common on macOS)."""
     try:
         import lightgbm
-    except OSError as err:  # e.g. "Library not loaded: @rpath/libomp.dylib"
+    except OSError as err:
         raise ImportError(
             "LightGBM is installed but cannot load its OpenMP runtime. On macOS run `brew install libomp` "
             "(or point DYLD_FALLBACK_LIBRARY_PATH at a folder containing libomp.dylib); on Debian/Ubuntu "
             "install `libgomp1`."
         ) from err
     return lightgbm
+
 
 class LightGBMForecaster(Forecaster):
     name = "lightgbm"
@@ -151,7 +127,7 @@ class LightGBMForecaster(Forecaster):
         names = feature_names()
         for h in self.horizons:
             hf = horizon_frame(feats, h, with_target=True)
-            # Only targets observed on or before the training end: no peeking past the cutoff.
+            # no targets past the cutoff
             m = hf["target"].notna() & (hf["target_ds"] <= end) & (hf["ds"] >= start) & ~hf["imputed"]
             m &= hf["ret_20"].notna()
             data = hf.loc[m]
@@ -172,7 +148,7 @@ class LightGBMForecaster(Forecaster):
         knots = [k for k in self.horizons if k <= max(h, self.horizons[0])]
         if knots[-1] < h:
             knots = self.horizons
-        knot_vals = np.zeros((len(now), len(knots) + 1, len(quantiles)))  # h=0 column stays 0
+        knot_vals = np.zeros((len(now), len(knots) + 1, len(quantiles)))
         for i, k in enumerate(knots, start=1):
             X = horizon_frame(now, k, with_target=False)[names]
             for j, q in enumerate(quantiles):

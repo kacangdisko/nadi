@@ -20,7 +20,7 @@ def test_parse_grid_rows_and_missing():
     ]}
     df = parse_grid(payload, price_type_id=1, region_id=13)
     assert set(df["item_id"]) == {"cat_1", "com_3"}
-    assert len(df) == 3  # the "-" cell is dropped, the unknown row ignored
+    assert len(df) == 3
     row = df[(df["item_id"] == "com_3") & (df["date"] == pd.Timestamp("2026-12-02"))].iloc[0]
     assert row["price"] == 16000.0 and row["region_id"] == 13 and row["price_type_id"] == 1
 

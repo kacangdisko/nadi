@@ -28,7 +28,7 @@ def test_highest_signal_wins_and_min_change_gate():
 def test_robust_z_floor_keeps_flat_series_sane():
     x = pd.Series(np.r_[np.zeros(300), 0.01])  # a 1% move after 300 flat days: MAD = 0
     z = _robust_z(x, pd.Series(0, index=x.index), lookback=250, min_periods=120, floor=0.01)
-    assert z.iloc[-1] == pytest.approx(1.0)  # needs ~2·min_periods of history (median, then MAD)
+    assert z.iloc[-1] == pytest.approx(1.0)
 
 
 def test_build_alerts_has_reasons(project, store):
@@ -76,5 +76,5 @@ def test_episode_caught_with_lead_time():
     levels.loc[26, "level"] = 1
     ep, summary = episode_metrics(levels, spikes, horizon=5, rise=0.10)
     assert len(ep) == 1 and bool(ep["caught"].iloc[0])
-    assert ep["realized"].iloc[0] == ds[33]  # first day at ≥ +10% over the episode start
+    assert ep["realized"].iloc[0] == ds[33]
     assert ep["lead_days"].iloc[0] == 7 and summary["hit_rate"].iloc[0] == 1.0

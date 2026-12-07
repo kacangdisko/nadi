@@ -1,9 +1,5 @@
 name: daily
 
-# Every working day: download the last published bundle, fetch the recent PIHPS window,
-# run the quality gate, forecast, alert (spillover on Fridays) and publish the new bundle
-# to the `data-latest` release. A quality FAIL stops the run before anything is published.
-
 on:
   schedule:
     - cron: "0 11 * * 1-5"   # 18:00 WIB, Monday–Friday

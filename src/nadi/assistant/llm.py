@@ -1,15 +1,3 @@
-"""Tanya Data: natural-language questions → guarded DuckDB SQL, via the Gemini API ("Tanya AI").
-
-Flow: question → the model writes one SELECT (structured JSON output: sql, explanation,
-chart, answerable) → guard checks it → it runs on the locked-down database → if it errors,
-the model gets one more attempt with the error message.
-
-Credentials: set ``GEMINI_API_KEY`` (Colab secret / Streamlit secret / repository secret, or an
-environment variable on your own machine); the ``google-genai`` client reads it (``GOOGLE_API_KEY``
-also works). Model: ``assistant.model`` in the settings or ``NADI_LLM_MODEL``; thinking
-level: ``assistant.thinking_level`` (low | medium | high | xhigh).
-"""
-
 from __future__ import annotations
 
 import json
@@ -27,7 +15,7 @@ log = logging.getLogger(__name__)
 DEFAULT_MODEL = "gemini-4-hydrogen"
 DEFAULT_THINKING_LEVEL = "medium"
 KEY_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
-# Caps thinking + answer together; Hydrogen allows 65,536. A cut-off answer is reported, not parsed.
+# thinking + answer share this cap
 MAX_OUTPUT_TOKENS = 32768
 
 
@@ -118,7 +106,6 @@ class TanyaData:
                    max_rows=int(a.get("max_rows", 5000)), max_attempts=int(a.get("max_attempts", 2)), client=client,
                    thinking_level=a.get("thinking_level"))
 
-    # ------------------------------------------------------------------ prompt
     def _system_prompt(self, schema: str) -> str:
         known = []
         tables = {r[0] for r in self.con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
@@ -140,7 +127,7 @@ class TanyaData:
         if self._client is None:
             from google import genai
 
-            self._client = genai.Client()  # reads GEMINI_API_KEY (or GOOGLE_API_KEY)
+            self._client = genai.Client()
         return self._client
 
     def _call(self, user_text: str) -> dict:
@@ -156,9 +143,9 @@ class TanyaData:
                 response_json_schema=ANSWER_SCHEMA,
                 thinking_config=types.ThinkingConfig(thinking_level=self.thinking_level),
                 max_output_tokens=MAX_OUTPUT_TOKENS,
-                # no tools are used, so turn off the SDK's automatic function calling (and its log line)
+                # no tools: disable automatic function calling
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-                # no temperature/top_p/top_k: Gemini 4 models ignore or reject them
+                # Gemini 4 rejects temperature/top_p/top_k
             ),
         )
         feedback = getattr(response, "prompt_feedback", None)
@@ -175,9 +162,7 @@ class TanyaData:
             raise RuntimeError("The model returned an empty answer.")
         return json.loads(text)
 
-    # ------------------------------------------------------------------ public
     def ask(self, question: str, history: list[tuple[str, str]] | None = None) -> Answer:
-        """Answer ``question``. ``history`` holds earlier (question, sql) pairs for follow-ups."""
         from google.genai import errors
 
         ans = Answer(question=question, model=self.model)
@@ -193,10 +178,10 @@ class TanyaData:
             except errors.APIError as err:
                 ans.error = _api_error_text(err)
                 return ans
-            except (RuntimeError, json.JSONDecodeError) as err:  # before ValueError: JSONDecodeError is one
+            except (RuntimeError, json.JSONDecodeError) as err:  # before ValueError: JSONDecodeError subclasses it
                 ans.error = str(err)
                 return ans
-            except ValueError as err:  # genai.Client() without GEMINI_API_KEY / GOOGLE_API_KEY
+            except ValueError as err:  # missing API key
                 ans.error = f"Gemini API key missing: set GEMINI_API_KEY. ({err})"
                 return ans
             except Exception as err:
@@ -217,7 +202,7 @@ class TanyaData:
                 return ans
             except (UnsafeSQLError, TimeoutError) as err:
                 ans.error = str(err)
-            except Exception as err:  # noqa: BLE001 - DuckDB errors vary; send them back to the model
+            except Exception as err:  # noqa: BLE001
                 ans.error = f"{type(err).__name__}: {err}"
             prompt = (f"{context}Question: {question}\n\nYour previous SQL failed.\nSQL:\n{ans.sql}\n"
                       f"Error: {ans.error}\nReturn a corrected query.")
@@ -225,7 +210,6 @@ class TanyaData:
 
 
 def _name(value) -> str:
-    """Enum or string → its name, e.g. FinishReason.STOP → 'STOP'."""
     if value is None:
         return ""
     return str(getattr(value, "name", value)).split(".")[-1]
@@ -250,6 +234,5 @@ def _is_network_error(err: Exception) -> bool:
 
 
 def run_sql(con, sql: str, max_rows: int = 5000) -> pd.DataFrame:
-    """Run user-written or template SQL through the same guard."""
     validate_sql(sql)
     return run_safe(con, sql, max_rows)

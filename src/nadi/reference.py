@@ -1,11 +1,3 @@
-"""Static reference data: price types, regions and items.
-
-Ids match the PIHPS endpoints (checked on 2026-12-07). ``nadi refs`` re-downloads the
-live lists into ``data/reference`` and the loader warns if they differ from this copy.
-Region coordinates are approximate positions of provincial capitals, used only to place
-markers on the dashboard map.
-"""
-
 from __future__ import annotations
 
 import pandas as pd
@@ -99,12 +91,10 @@ COMMODITY_IDS = [k for k, v in ITEMS.items() if v[1] == 2]
 
 
 def normalize_name(name: str) -> str:
-    """Lower-case, single-spaced name used to match grid rows to item ids."""
     return " ".join(str(name).split()).casefold()
 
 
 def item_lookup() -> dict[tuple[int, str], str]:
-    """Map (level, normalized name) to item_id."""
     return {(lvl, normalize_name(name)): item_id for item_id, (name, lvl, _) in ITEMS.items()}
 
 

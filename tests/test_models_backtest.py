@@ -22,8 +22,6 @@ def panel():
 
 
 class Spy(Forecaster):
-    """Records the last training date it was given and forecasts the last value."""
-
     name = "spy"
     seen: list = []
 
@@ -82,17 +80,16 @@ def test_seasonal_naive_repeats_the_last_season():
     from nadi.models.baselines import SeasonalNaiveForecaster
 
     ds = pd.bdate_range("2024-01-01", periods=60)
-    y = 1000.0 + np.arange(60)  # strictly increasing, so every position has its own value
+    y = 1000.0 + np.arange(60)
     panel = pd.DataFrame({"unique_id": "a", "region_id": 0, "item_id": "com_3", "ds": ds, "y": y})
-    fc = SeasonalNaiveForecaster(season_length=5, min_history=10).fit(panel).forecast(20, [0.5])  # median only: no interval sorting
+    fc = SeasonalNaiveForecaster(season_length=5, min_history=10).fit(panel).forecast(20, [0.5])
     T = len(y) - 1
     expected = [y[T + s - 5 * int(np.ceil(s / 5))] for s in range(1, 21)]
     assert fc.sort_values("h")["q50"].tolist() == expected
-    assert expected[4] == expected[19] == y[T]  # every multiple of the season equals the last value
+    assert expected[4] == expected[19] == y[T]
 
 
 def test_lightgbm_does_not_beat_naive_on_a_random_walk(project, store):
-    """On pure random walks nothing beats the last value; a big win would mean leakage."""
     run_backtests(project, ["naive", "lightgbm"], n_cutoffs=3, step=20)
     s = summarize_backtests(project)["summary"]
     rel = s[(s["model"] == "lightgbm") & (s["h"] == 20)]["rel_MAE"].iloc[0]
