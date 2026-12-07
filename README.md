@@ -76,6 +76,8 @@ series.
   * Java is the net transmitter of price shocks for all four commodities.
   * Shallots and chillies are highly connected (53–63 % total spillover). Rice is not
     (28 %, and falling).
+* **Tanya AI.** Gemini 4 Hydrogen answers 15 of the 20 reference questions correctly
+  (75 % execution accuracy), each with its SQL shown.
 
 Full details, including what did **not** work, are in
 [docs/METHODOLOGY.md § 6](docs/METHODOLOGY.md#6-results-on-real-data).

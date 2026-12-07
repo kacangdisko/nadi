@@ -373,6 +373,28 @@ Weekly log changes by island group, 2017–2026.
     commodity: 34 × 33 = 1,122, or 31 × 30 for cabai rawit merah.
   * An edge means "helps predict", not "trade flows from".
 
+### 6.6 Tanya Data
+
+Notebook 08 on Colab, 2026-12-07, with data to 2026-12-07 and Gemini 4 Hydrogen at thinking
+level *medium*.
+
+* **Execution accuracy: 75 % (15 of 20).** Every question was answered on the first attempt,
+  with no API or SQL errors.
+* **Correct:** latest retail and wholesale prices, a yearly average, highest and lowest
+  prices, the date of an all-time high, top and bottom provinces, the retail–wholesale gap, a
+  daily series, counts of reporting provinces and days, the number of Awas alerts and the
+  median forecast.
+* **Marked wrong:**
+  * q03: the most expensive province on the latest date;
+  * q10: monthly national averages for 2025;
+  * q11: the island group with the highest average price;
+  * q14: the year with the highest average national price;
+  * q20: the lowest price in a year and its date.
+* **Why, not yet checked.** The comparison needs the same number of rows and the same values,
+  so a correct top row inside a longer ranking, or months written as `2025-01` instead of
+  1–12, also counts as wrong. The model's SQL for each question is in
+  `reports/assistant/eval_results.csv`; reading it shows which of the five are real errors.
+
 ## 7. Limitations
 
 * PIHPS prices are averages of market surveys. They are not transaction prices, and

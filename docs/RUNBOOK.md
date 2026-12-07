@@ -329,20 +329,22 @@ EOF
 
 ## Part 12 · What has been verified
 
-Status on 2026-12-07, when the project was built:
+Status on the evening of 2026-12-07, after the first full runs:
 
 | Item | Status |
 |---|---|
-| Unit tests (53, synthetic data) and ruff | ✅ pass on Python 3.12 and 3.11 (macOS) |
+| Unit tests (54, synthetic data) and ruff | ✅ pass on Python 3.12 and 3.11 (macOS) and in CI on GitHub's runners |
 | Package build (wheel, licence metadata) | ✅ |
 | PIHPS endpoints, parsing, backfill of the focus commodities 2017–2026 | ✅ 700/700 requests, real data |
 | Quality checks, CPU backtest (24 cutoffs), forecasts, alerts, EWS evaluation, spillover, bundle on real data | ✅ results in `reports/` and `docs/METHODOLOGY.md` § 6 |
 | Dashboard, all 8 pages, light and dark | ✅ rendered with no errors |
-| Notebooks 00, 01, 02, 06, 07, 08 | ✅ executed top to bottom locally in quick mode (00 against the live PIHPS endpoints) |
-| Notebooks 03–05 | ⚠️ not executed as notebooks: the code they call (`run_backtests` with the foundation-model wrappers) was run on real data from the command line; the Colab install cells and GPU were not tested |
-| Foundation-model wrappers (Chronos-2, Chronos-Bolt, TimesFM 3.0/2.5, Moirai 2.0) | ✅ backtested on CPU on real data, 24 cutoffs × 137 series each (METHODOLOGY § 6.3); Chronos-2 also produced a live production forecast |
+| Notebooks 00, 01, 03, 04, 05, 08 | ✅ run on Colab on real data; 03–05 on a T4 GPU, including their install cells |
+| Notebooks 02, 06, 07 | ✅ run locally on real data (full backtest, all 10 models) |
+| Foundation-model wrappers (Chronos-2, Chronos-Bolt, TimesFM 3.0/2.5, Moirai 2.0) | ✅ backtested on real data, 24 cutoffs × 137 series each (METHODOLOGY § 6.3), on CPU and on a Colab GPU; Chronos-2 also produced a live production forecast |
 | Chronos-2 as the production model in the daily GitHub workflow | ⚠️ not tested (the option is described in METHODOLOGY § 6.3) |
 | Tanya Data guardrails, templates, 20 reference queries | ✅ tested without the API |
-| Tanya Data with the live Gemini API (`gemini-4-hydrogen`, medium) | ⚠️ not run (needs your API key); request format checked against the installed `google-genai` 3.7 SDK and covered by unit tests with a fake client |
-| GitHub Actions on GitHub's runners (CI and daily), and whether GitHub's servers can reach bi.go.id | ⚠️ not run yet: the workflows are valid YAML, and the CI steps pass locally |
-| Streamlit Community Cloud deployment | ⚠️ not deployed yet (Part 8) |
+| Tanya Data with the live Gemini API (`gemini-4-hydrogen`, medium) | ✅ notebook 08 on Colab: 75 % execution accuracy (15 of 20) on the first attempt, no API errors (METHODOLOGY § 6.6) |
+| CI workflow on GitHub's runners | ✅ passes on every push |
+| Daily workflow on GitHub's runners, and whether GitHub's servers can reach bi.go.id | ✅ manual run succeeded: 70/70 PIHPS requests, quality WARN, bundle published to the `data-latest` release |
+| Daily workflow on its schedule (18:00 WIB, Monday–Friday) | ⚠️ not seen yet: no scheduled run appeared on the first day. Check Actions → daily on the next working day |
+| Streamlit Community Cloud deployment | ⚠️ not confirmed (Part 8) |
