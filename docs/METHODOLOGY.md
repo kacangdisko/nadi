@@ -159,19 +159,21 @@ A **spike** is a rise of at least 10 % over the next 20 business days.
 
 ## 6. Results on real data
 
-One full run on 2026-12-07, data as of Friday 2026-12-04. Every number below can be
-reproduced with the commands in RUNBOOK Parts 2–3 and is in `reports/` and the published
-bundle (`backtest_*.csv`, `ews_*.csv`, `quality_report.json`).
+First full run on 2026-12-07 with data to Friday 2026-12-04 (§ 6.2 is from that run). The
+same evening the data was updated to Monday 2026-12-07 and §§ 6.3–6.5 were rerun on it. The
+backtest figures did not change, because their last target date is 2026-12-04. Every number
+below can be reproduced with the commands in RUNBOOK Parts 2–3 and is in `reports/` and the
+published bundle (`backtest_*.csv`, `ews_*.csv`, `quality_report.json`).
 
 ### 6.1 Data
 
 | Price type | Regions | Commodities | First date | Last date | Rows |
 |---|---|---|---|---|---|
-| Pasar Tradisional (retail) | 35 | 4 | 2017-03-27 | 2026-12-04 | 662,365 |
-| Pedagang Besar (wholesale) | 35 | 4 | 2017-06-08 | 2026-12-04 | 672,812 |
+| Pasar Tradisional (retail) | 35 | 4 | 2017-03-27 | 2026-12-07 | 662,628 |
+| Pedagang Besar (wholesale) | 35 | 4 | 2017-06-08 | 2026-12-07 | 673,090 |
 
-The four focus commodities with their categories: 1,335,177 rows, from 700 requests in
-61 minutes.
+The four focus commodities with their categories: 1,335,718 rows. The backfill loaded
+1,335,177 of them from 700 requests in 61 minutes; the daily update added the rest.
 
 ### 6.2 Quality
 
@@ -283,9 +285,9 @@ At this scale a GPU is optional. Notebooks 03–05 run on a CPU runtime too, jus
 
 | Alert | Alert days | Precision | Recall | Lift |
 |---|---|---|---|---|
-| ≥ Waspada | 31,855 | 20.2 % | 8.0 % | 0.85 |
-| ≥ Siaga | 18,396 | 15.3 % | 3.5 % | 0.64 |
-| Awas | 7,059 | 6.6 % | 0.6 % | 0.27 |
+| ≥ Waspada | 31,864 | 20.2 % | 8.0 % | 0.85 |
+| ≥ Siaga | 18,401 | 15.3 % | 3.5 % | 0.64 |
+| Awas | 7,062 | 6.6 % | 0.6 % | 0.27 |
 
 **The forecast signal on the backtest cutoffs** (3,288 cases; base rate 23.5 %; alert when
 the median 20-day forecast rise is at least 10 %):
@@ -312,7 +314,7 @@ the median 20-day forecast rise is at least 10 %):
    * The momentum level is therefore useful as a description ("prices have already jumped
      here") but not as a forecast.
    * Episode view:
-     * 1,930 of the 7,201 rise episodes (26.8 %) had an alert in the window.
+     * 1,933 of the 7,213 rise episodes (26.8 %) had an alert in the window.
      * The median lead time was 24 days, and 85 % of caught episodes had at least 5 days
        of warning.
      * The first alert is in March 2018, once the z-score has enough history. Counting
@@ -331,14 +333,14 @@ the median 20-day forecast rise is at least 10 %):
      and keep momentum as context.
    * Re-tuning the thresholds on this same history would overstate their skill (see § 7).
 
-**Current alerts** (data as of 2026-12-04; LightGBM forecasts): 25 Awas, 18 Siaga, 15 Waspada,
-80 Normal.
+**Current alerts** (data as of 2026-12-07; LightGBM forecasts): 20 Awas, 19 Siaga, 17 Waspada,
+82 Normal.
 
-* **Bawang merah:** 34 of 35 regions in alert, 18 at Awas. The median forecast rise over 20
-  business days is +15.4 %, up to +33.5 % in Nusa Tenggara Barat.
-* **Cabai rawit merah:** 19 regions in alert.
+* **Bawang merah:** 31 of 35 regions in alert, 13 at Awas. The median forecast rise over 20
+  business days is +13.4 %, up to +27.0 % in Nusa Tenggara Timur.
+* **Cabai rawit merah:** 21 of 33 regions in alert.
 * **Cabai merah keriting:** 2 regions in alert.
-* **Beras:** 3 regions in alert.
+* **Beras:** 2 regions in alert.
 
 The backtest above says to read the shallot alerts as "more likely than not, but far from
 certain". LightGBM's intervals are also too narrow.
@@ -349,10 +351,10 @@ Weekly log changes by island group, 2017–2026.
 
 | Commodity | Total spillover | Rolling range (104-week windows) | Latest | Net transmitter | Largest net receiver | Granger edges (q < 5 %) |
 |---|---|---|---|---|---|---|
-| Bawang merah | 63.3 % | 56.7 % (Jun 2019) – 72.1 % (May 2024) | 64.5 % | Jawa +53.3 | Maluku-Papua −54.7 | 680 of 1,122 |
-| Cabai rawit merah | 61.8 % | 55.1 % (Sep 2020) – 68.8 % (Aug 2022) | 64.7 % | Jawa +35.4 | Maluku-Papua −37.0 | 462 of 930 |
-| Cabai merah keriting | 53.4 % | 49.2 % (Nov 2021) – 63.3 % (Jan 2020) | 52.8 % | Jawa +23.3 | Bali-Nusa Tenggara −16.9 | 477 of 1,122 |
-| Beras medium I | 27.9 % | 10.3 % (Apr 2020) – 51.3 % (Jun 2019) | 13.7 % | Jawa +25.1 | Sulawesi −10.6 | 340 of 1,122 |
+| Bawang merah | 63.3 % | 56.7 % (Jun 2019) – 72.1 % (May 2024) | 64.5 % | Jawa +53.3 | Maluku-Papua −54.7 | 677 of 1,122 |
+| Cabai rawit merah | 61.8 % | 55.1 % (Sep 2020) – 68.8 % (Aug 2022) | 64.7 % | Jawa +35.4 | Maluku-Papua −37.1 | 463 of 930 |
+| Cabai merah keriting | 53.4 % | 49.2 % (Nov 2021) – 63.3 % (Jan 2020) | 52.8 % | Jawa +23.3 | Bali-Nusa Tenggara −16.9 | 476 of 1,122 |
+| Beras medium I | 27.9 % | 10.3 % (Apr 2020) – 51.3 % (Jun 2019) | 13.7 % | Jawa +25.1 | Sulawesi −10.6 | 343 of 1,122 |
 
 * **Jawa is the net transmitter for all four commodities.** That fits its role as the main
   producer and trading hub. Maluku-Papua, at the end of the longest supply chains, is the
