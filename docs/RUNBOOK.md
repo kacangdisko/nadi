@@ -19,9 +19,9 @@ and what to do if you don't. Commands are for macOS or Linux; Windows notes are 
 | 11 | Troubleshooting | |
 | 12 | What has been verified | |
 
-> **Before you share anything:** NADI uses only public PIHPS data, and it is a
-> personal project, **not an official Bank Indonesia product**. Show your mentor before you
-> present it inside BI or publish it, and keep the disclaimer in the README and the dashboard.
+> **Before you share anything:** NADI uses only public PIHPS data, and it is an
+> independent personal project, **not an official Bank Indonesia product**. Keep the
+> disclaimer in the README and on the dashboard, and always cite the data source.
 
 ---
 

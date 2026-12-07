@@ -3,9 +3,9 @@
 > **NADI (Nationwide Alerts & Daily Indicators)**: an automated data platform and early-warning system for Indonesian
 > strategic food prices, built on public PIHPS Nasional data.
 >
-> Personal portfolio project linked to an internship at the Departemen Inovasi dan
-> Digitalisasi Data (DIDD), Bank Indonesia. **It is not an official Bank Indonesia
-> product.** It uses only public data, and no internal BI data.
+> An independent personal project, built to learn how a data product for economic and
+> price monitoring is made end to end. It uses only public data and is not affiliated with
+> or endorsed by Bank Indonesia, which publishes the PIHPS data.
 
 ---
 
@@ -15,16 +15,17 @@ Volatile food prices (cabai, bawang merah, beras and others) cause most of the
 short-term swings in Indonesian inflation. Bank Indonesia helps keep them under
 control through TPIP/TPID and GNPIP. The data already exists: PIHPS Nasional
 publishes daily prices for every province. Turning that data into early,
-reliable signals takes the kind of work DIDD does: automated collection,
-quality control, analytics and tools that people can actually use.
+reliable signals takes a whole chain of skills: automated collection, quality
+control, analytics and tools that people can actually use. Building that chain
+myself, on real public data, is the point of this project.
 
-### Mapping to the DIDD mission
+### What it exercises
 
-| DIDD mission | What NADI delivers |
+| Area | What NADI delivers |
 |---|---|
-| **Misi 1**: data-based innovation for business processes, decision-making and digital innovation | Forecasts 1–4 weeks ahead for every province × commodity; an early-warning system with alert levels; a map of how price shocks spread between regions |
-| **Misi 2**: complete, accurate, current and whole data, delivered automatically | A scheduled ingestion pipeline with an audit trail of raw responses; automated data-quality checks; tracking of revisions to published values; one tidy, documented dataset |
-| **Misi 3**: data-processing tools that put the user experience first | An interactive dashboard (map, explorer, forecasts, alerts, data quality) and **Tanya Data**, a natural-language question box that answers from the data and shows the SQL it ran |
+| **Data**: complete, accurate, current data, delivered automatically | A scheduled ingestion pipeline with an audit trail of raw responses; automated data-quality checks; tracking of revisions to published values; one tidy, documented dataset |
+| **Analytics**: turning data into decisions | Forecasts 1–4 weeks ahead for every province × commodity; an early-warning system with alert levels; a map of how price shocks spread between regions |
+| **Experience**: tools that put the user first | An interactive dashboard (map, explorer, forecasts, alerts, data quality) and **Tanya Data**, a natural-language question box that answers from the data and shows the SQL it ran |
 
 ---
 
@@ -96,29 +97,29 @@ User-Agent, a cached raw response for every request, and no re-downloading of an
 
 ### Out of scope (deliberately)
 - Data at regency or market level (possible later, since the endpoint supports `regency_id`/`market_id`)
-- Any internal or non-public BI data
+- Any non-public data
 - Policy recommendations. The system gives signals, not advice.
-- A production deployment on BI infrastructure
+- A production deployment beyond free hosting (GitHub Releases, Streamlit Community Cloud)
 
 ---
 
 ## 5. Architecture overview
 
 ```
-              ┌────────────────────── Misi 2: data ─────────────────────┐
+              ┌────────────────────────── Data ─────────────────────────┐
  PIHPS API ─► ingest (client, retries, raw cache) ─► parse ─► storage (Parquet + DuckDB)
                                                        │            │
                                                        ▼            ▼
                                              revision log     quality checks ─► reports/quality
               └──────────────────────────────────────────────────────────┘
-              ┌────────────────────── Misi 1: analytics ────────────────┐
+              ┌────────────────────────── Analytics ────────────────────┐
  storage ─► features (lags, calendar: Ramadan/Idul Fitri/Natal, wholesale ratio)
         ─► models (baselines, ETS/ARIMA, LightGBM, Chronos, TimesFM, Moirai)
         ─► backtest + metrics ─► model choice ─► production forecasts
         ─► EWS (signals → alert level) ─► EWS evaluation
         ─► spillover (VAR → GFEVD → Diebold–Yilmaz)
               └──────────────────────────────────────────────────────────┘
-              ┌────────────────────── Misi 3: experience ───────────────┐
+              ┌────────────────────────── Experience ───────────────────┐
  outputs ─► Streamlit dashboard (8 pages) ◄─ Tanya Data (Gemini → guarded DuckDB SQL)
               └──────────────────────────────────────────────────────────┘
  Automation: GitHub Actions (CI + daily job) ─► GitHub Release "data-latest"
@@ -148,7 +149,7 @@ Each phase has deliverables and an acceptance check.
 | **P10 Automation** | `.github/workflows/ci.yml`, `daily.yml`, `bundle`/`fetch` CLI | Workflows are valid YAML; `nadi daily` works locally from start to finish |
 | **P11 Docs** | README, ARCHITECTURE, DATA, METHODOLOGY, RUNBOOK | Someone new can follow the RUNBOOK from zero to dashboard |
 
-### Suggested internship timeline (8 weeks)
+### Suggested timeline (8 weeks)
 
 | Week | Focus |
 |---|---|
@@ -159,10 +160,10 @@ Each phase has deliverables and an acceptance check.
 | 5 | P6–P7: early warning + spillover; event evaluation |
 | 6 | P8–P9: dashboard + Tanya Data; deploy to Streamlit Community Cloud |
 | 7 | P10: switch on the daily automation; harden it, fix data issues |
-| 8 | P11: write-up, results in the README, presentation to your mentor |
+| 8 | P11: write-up, results in the README, a short demo |
 
 (The code for every phase is already in this repo. The timeline is for *running*,
-understanding, tuning and presenting it.)
+understanding, tuning and showing it.)
 
 ---
 
@@ -193,7 +194,7 @@ understanding, tuning and presenting it.)
 | Data gaps and late entries | High | Medium | Completeness and freshness checks; revision log; forward-fill limited to 5 business days and flagged |
 | Foundation-model library APIs change | Medium | Medium | Pinned versions in each notebook; thin wrappers in `models/foundation.py` |
 | Overfitting or leakage in the backtest | Medium | High | Features computed only from data up to the cutoff; unit tests for leakage; rolling origins |
-| Confidentiality of internship material | Low | High | Only public PIHPS data; disclaimer in the README; ask your mentor before presenting results internally |
+| Results mistaken for official figures | Low | High | Only public PIHPS data; a non-affiliation disclaimer in the README and on the dashboard; the source is always cited |
 | LLM writes wrong SQL | Medium | Medium | SQL is always shown; eval set measures accuracy; template questions as a fallback |
 
 ---

@@ -8,7 +8,7 @@ part reads the same configuration (`configs/settings.yaml`) and the same Parquet
 
 ```mermaid
 flowchart LR
-    subgraph M2["Misi 2: data"]
+    subgraph M2["Data"]
         PIHPS[("PIHPS Nasional<br/>public JSON endpoints")] --> CLIENT["ingest/pihps.py<br/>client, retries, rate limit"]
         CLIENT --> RAW[("data/raw<br/>gzip JSON per request")]
         CLIENT --> PARSE["ingest/parse.py<br/>grid → tidy rows"]
@@ -16,7 +16,7 @@ flowchart LR
         STORE --> REV[("revisions.parquet")]
         STORE --> QC["quality/checks.py<br/>11 checks → PASS / WARN / FAIL"]
     end
-    subgraph M1["Misi 1: analytics"]
+    subgraph M1["Analytics"]
         STORE --> CLEAN["pipeline.clean_prices<br/>bounds + spike-and-revert"]
         CLEAN --> PANEL["features/panel.py<br/>business-day panel"]
         PANEL --> MODELS["models/<br/>naive · ETS · ARIMA · LightGBM<br/>Chronos · TimesFM · Moirai"]
@@ -27,7 +27,7 @@ flowchart LR
         EWS --> AL[("outputs/alerts.parquet")]
         PANEL --> SP["ews/spillover.py<br/>VAR → GFEVD → Diebold–Yilmaz"]
     end
-    subgraph M3["Misi 3: experience"]
+    subgraph M3["Experience"]
         DB["db.py<br/>DuckDB views"] --> APP["Streamlit dashboard<br/>8 pages"]
         DB --> TANYA["assistant/<br/>Tanya Data (Gemini → guarded SQL)"]
         TANYA --> APP

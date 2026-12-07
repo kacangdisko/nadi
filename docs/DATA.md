@@ -6,10 +6,10 @@ All prices come from **PIHPS Nasional** (Pusat Informasi Harga Pangan Strategis 
 published by Bank Indonesia at <https://www.bi.go.id/hargapangan>. PIHPS collects prices from
 traditional markets, modern markets, wholesalers and producers across Indonesia.
 
-* Only the public "Tabel Harga" data is used. **No internal or non-public Bank Indonesia data
-  is used anywhere in this project.**
-* NADI is a personal portfolio project. **It is not an official Bank Indonesia product**,
-  and its forecasts and alerts are not Bank Indonesia statements or policy views.
+* Only the public "Tabel Harga" data is used.
+* NADI is an independent personal project, not affiliated with or endorsed by Bank
+  Indonesia. **It is not an official Bank Indonesia product**, and its forecasts and alerts
+  are not Bank Indonesia statements or policy views.
 * When you show results, cite the source, for example: *"Sumber data: PIHPS Nasional, Bank
   Indonesia (diolah)."*
 * The downloader is deliberately polite: at most 3 parallel requests, a pause after each one,

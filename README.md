@@ -10,19 +10,40 @@ built on public PIHPS Nasional data.** It collects daily prices for 34 provinces
 their quality, forecasts the next four weeks, flags unusual price rises, shows how shocks
 spread between regions, and answers questions in plain Indonesian.
 
-> **Disclaimer.** NADI is a personal portfolio project connected to an internship at
-> the Departemen Inovasi dan Digitalisasi Data (DIDD), Bank Indonesia. **It is not an
-> official Bank Indonesia product**, and its forecasts and alerts are not Bank Indonesia
-> statements or policy views. It uses only public data from
-> [PIHPS Nasional](https://www.bi.go.id/hargapangan) and no internal Bank Indonesia data.
+**Live dashboard: [nadi-prediction.streamlit.app](https://nadi-prediction.streamlit.app/)**
+
+## Why I built this
+
+NADI is a personal project. I built it to learn, end to end, how a real data product in
+economic and price monitoring is made, not just one notebook. Food prices are a good
+subject for that: the data is public, messy and updated every day, and price spikes
+matter to millions of households. Building it end to end let me practise:
+
+* **Data engineering:** collecting data politely and resumably from a public source,
+  storing it with a revision history, and gating every publish on automated quality checks.
+* **Time-series forecasting:** comparing classical, machine-learning and pretrained
+  foundation models honestly, with a rolling-origin backtest and significance tests.
+* **Early-warning design:** turning forecasts into alert levels, and measuring whether the
+  alerts actually carry information.
+* **Applied econometrics:** measuring how price shocks spread between regions (VAR-based
+  spillover indices and Granger networks).
+* **AI with guardrails:** letting an LLM write SQL from plain-language questions, inside a
+  locked-down, read-only database.
+* **Shipping:** CI, a daily automated pipeline, a public dashboard, and documentation that
+  someone else can follow.
+
+> **Disclaimer.** NADI is an independent learning project. It is not affiliated with or
+> endorsed by any institution, including the data provider, and its forecasts and alerts
+> are not official statements or advice. It uses only public data from
+> [PIHPS Nasional](https://www.bi.go.id/hargapangan).
 
 ## What it does
 
 | | |
 |---|---|
-| **Data** (DIDD Misi 2) | Polite, resumable collection from the PIHPS endpoints, with every raw response cached for audit. A tidy Parquet store with a **revision log** of values PIHPS changes later, and **11 automated quality checks**: a FAIL stops publishing. |
-| **Analytics** (Misi 1) | Probabilistic forecasts 1–20 business days ahead from **ten models**: baselines, AutoETS, AutoARIMA, global LightGBM and pretrained Chronos, TimesFM and Moirai. Scored on a 24-cutoff rolling-origin backtest with Diebold–Mariano tests. An **early-warning system** (Normal / Waspada / Siaga / Awas) evaluated against real price spikes, and **Diebold–Yilmaz spillovers** between island groups. |
-| **Experience** (Misi 3) | An Indonesian-language **Streamlit dashboard** (8 pages, light and dark, a table behind every chart) and **Tanya Data**: ask a question, and an AI model (Google Gemini) writes SQL that runs on a locked-down, read-only copy of the data. The SQL is always shown. |
+| **Data** | Polite, resumable collection from the PIHPS endpoints, with every raw response cached for audit. A tidy Parquet store with a **revision log** of values PIHPS changes later, and **11 automated quality checks**: a FAIL stops publishing. |
+| **Analytics** | Probabilistic forecasts 1–20 business days ahead from **ten models**: baselines, AutoETS, AutoARIMA, global LightGBM and pretrained Chronos, TimesFM and Moirai. Scored on a 24-cutoff rolling-origin backtest with Diebold–Mariano tests. An **early-warning system** (Normal / Waspada / Siaga / Awas) evaluated against real price spikes, and **Diebold–Yilmaz spillovers** between island groups. |
+| **Experience** | An Indonesian-language **Streamlit dashboard** (8 pages, light and dark, a table behind every chart) and **Tanya Data**: ask a question, and an AI model (Google Gemini) writes SQL that runs on a locked-down, read-only copy of the data. The SQL is always shown. |
 | **Automation** | GitHub Actions: CI on every push, and a daily job that updates the data and publishes a checksummed bundle to a GitHub Release. Colab notebooks for the research and GPU models. |
 
 ## Results
@@ -65,13 +86,14 @@ Full details, including what did **not** work, are in
 git clone https://github.com/kacangdisko/nadi.git && cd nadi
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[models,app,llm,dev]"       # macOS: brew install libomp first
-pytest                                        # 53 tests, synthetic data, no network
+pytest                                        # 54 tests, synthetic data, no network
 
 nadi fetch --url https://github.com/kacangdisko/nadi/releases/download/data-latest
 # …or collect it yourself (about an hour): nadi backfill --items focus
 nadi app                               # http://localhost:8501
 ```
 
+Or skip all of that and open the [live dashboard](https://nadi-prediction.streamlit.app/).
 The full path from zero to a deployed dashboard, with the daily automation and the Colab
 notebooks, is in the **[RUNBOOK](docs/RUNBOOK.md)**.
 
@@ -124,6 +146,7 @@ flowchart LR
 
 ## Data and licence
 
-Price data: *PIHPS Nasional, Bank Indonesia* (public), processed by this project. Code: MIT
+Price data: [PIHPS Nasional](https://www.bi.go.id/hargapangan), published by Bank Indonesia (public),
+processed by this project. Code: MIT
 ([LICENSE](LICENSE)). Pretrained forecasting models keep their own licences. Moirai 2.0 is
 non-commercial (CC-BY-NC-4.0); see [DATA.md](docs/DATA.md#licences-of-third-party-models).
