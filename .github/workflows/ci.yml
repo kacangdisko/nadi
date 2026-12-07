@@ -29,7 +29,5 @@ jobs:
         run: ruff check app src tests scripts
       - name: Tests (synthetic data, no network)
         run: pytest
-      - name: Notebooks match scripts/build_notebooks.py
-        run: |
-          python scripts/build_notebooks.py
-          git diff --exit-code -- notebooks/ || (echo "::error::Run 'python scripts/build_notebooks.py' and commit the notebooks." && exit 1)
+      - name: Notebooks are valid and their code parses
+        run: python scripts/check_notebooks.py

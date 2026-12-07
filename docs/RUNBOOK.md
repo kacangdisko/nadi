@@ -155,7 +155,7 @@ Settings).
    ```bash
    grep -rl "YOUR-ACCOUNT" README.md scripts .streamlit | xargs sed -i.bak "s/YOUR-ACCOUNT/<your-username>/g"
    find README.md scripts .streamlit -name "*.bak" -delete
-   python scripts/build_notebooks.py      # regenerate the notebooks with the new URL
+   python scripts/build_notebooks.py --force   # regenerate the notebooks with the new URL
    ```
    (These commands work with both macOS and Linux `sed`.)
 2. Optionally put your name in `LICENSE` (it says "NADI contributors").

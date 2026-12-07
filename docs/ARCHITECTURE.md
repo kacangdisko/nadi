@@ -189,7 +189,7 @@ and a label, light and dark variants, and a table view under every chart.
 
 | Workflow | Trigger | Steps |
 |---|---|---|
-| `.github/workflows/ci.yml` | push to `main`, pull requests | ruff, pytest (Python 3.11 and 3.12), check that notebooks match `scripts/build_notebooks.py` |
+| `.github/workflows/ci.yml` | push to `main`, pull requests | ruff, pytest (Python 3.11 and 3.12), check that every notebook is valid and its code parses (`scripts/check_notebooks.py`) |
 | `.github/workflows/daily.yml` | 18:00 WIB on working days, or by hand | `fetch` the last bundle → `daily` → upload `dist/*` to the `data-latest` release |
 
 The data never goes into git. The `data-latest` release holds the latest bundle, the dashboard
@@ -197,8 +197,9 @@ and the notebooks download it from there, and the daily job replaces it.
 
 ## Notebooks
 
-`scripts/build_notebooks.py` generates all nine notebooks, so their code stays in one
-reviewed place. Each notebook starts with the same setup cell: it clones the repository,
+`scripts/build_notebooks.py` generates the starting version of all nine notebooks. Once a
+notebook has been run and saved with its outputs (for example from Colab), it is kept as it
+is: the script only overwrites it with `--force`. Each notebook starts with the same setup cell: it clones the repository,
 installs the right extras, mounts Google Drive (`MyDrive/nadi`) as the data folder and
 points the settings at it, so results survive a Colab restart and are shared between
 notebooks.

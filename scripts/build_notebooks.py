@@ -1,9 +1,12 @@
-"""Generate the Colab notebooks in notebooks/ from this single source.
+"""Generate the Colab notebooks in notebooks/ (the starting version of each notebook).
 
-    python scripts/build_notebooks.py
+    python scripts/build_notebooks.py            # write missing or never-run notebooks
+    python scripts/build_notebooks.py --force    # overwrite everything, outputs included
 
 Every notebook starts with the same setup cell (clone or update the repo, install the
-package, keep data in Google Drive). Edit the cells here, not in the .ipynb files.
+package, keep data in Google Drive). Once a notebook has been run (it has outputs, e.g.
+after saving it from Colab), it belongs to you: this script leaves it alone unless you pass
+``--force``. CI checks the notebooks with scripts/check_notebooks.py instead.
 """
 
 from __future__ import annotations
@@ -112,7 +115,7 @@ NADI is a personal learning project and **not an official Bank Indonesia product
         *setup_cells("models,app,dev"),
         md("### A · Download the published bundle (optional)"),
         code('''
-DATA_URL = os.environ.get("NADI_DATA_URL", "")  # e.g. https://github.com/<you>/nadi/releases/download/data-latest
+DATA_URL = os.environ.get("NADI_DATA_URL", "https://github.com/kacangdisko/nadi/releases/download/data-latest")
 if DATA_URL:
     from nadi.pipeline import fetch
     manifest = fetch(settings, DATA_URL)
@@ -641,9 +644,19 @@ NOTEBOOKS = {
 }
 
 
-def main() -> None:
+def _has_outputs(path: Path) -> bool:
+    if not path.exists():
+        return False
+    nb = nbf.read(path, as_version=4)
+    return any(c.get("outputs") for c in nb.cells if c.cell_type == "code")
+
+
+def main(force: bool = False) -> None:
     OUT.mkdir(exist_ok=True)
     for name, build in NOTEBOOKS.items():
+        if not force and _has_outputs(OUT / name):
+            print("kept", OUT / name, "(it has outputs; use --force to overwrite)")
+            continue
         nb = nbf.v4.new_notebook()
         nb.cells = build()
         for i, cell in enumerate(nb.cells):  # stable ids, so rebuilding gives byte-identical files
@@ -661,4 +674,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(force="--force" in sys.argv[1:])
