@@ -1,0 +1,76 @@
+name: daily
+
+# Every working day: download the last published bundle, fetch the recent PIHPS window,
+# run the quality gate, forecast, alert (spillover on Fridays) and publish the new bundle
+# to the `data-latest` release. A quality FAIL stops the run before anything is published.
+
+on:
+  schedule:
+    - cron: "0 11 * * 1-5"   # 18:00 WIB, Monday–Friday
+  workflow_dispatch:
+    inputs:
+      spillover:
+        description: "Spillover analysis: auto (Fridays), always or never"
+        type: choice
+        options: [auto, always, never]
+        default: auto
+      bootstrap:
+        description: "No release yet: backfill the focus commodities from 2017 first (slow, about an hour)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write            # needed to upload release assets
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      TAG: data-latest
+      GH_TOKEN: ${{ github.token }}
+      NADI_DATA_URL: https://github.com/${{ github.repository }}/releases/download/data-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: pip install -e ".[models]"
+
+      - name: Restore the last published data
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            nadi fetch
+          elif [ "${{ inputs.bootstrap }}" = "true" ]; then
+            nadi backfill --items focus
+          else
+            echo "::error::No '$TAG' release yet. Publish a first bundle (docs/RUNBOOK.md, part 5) or run this workflow by hand with bootstrap = true."
+            exit 1
+          fi
+
+      - name: Update, quality gate, forecast, alerts, bundle
+        run: nadi daily --spillover "${{ inputs.spillover || 'auto' }}"
+
+      - name: Publish the bundle
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Data bundle (latest)" --latest=false \
+              --notes "Daily NADI data bundle built from public PIHPS data. Not an official Bank Indonesia product."
+          fi
+          gh release upload "$TAG" dist/* --clobber
+          echo "Published $(jq -r '.data_as_of' dist/manifest.json) ($(jq -r '.rows' dist/manifest.json) rows)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the quality report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-report
+          path: reports/quality/
+          if-no-files-found: ignore

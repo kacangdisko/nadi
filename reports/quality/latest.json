@@ -1,0 +1,782 @@
+{
+  "generated_at": "2026-12-07 10:17",
+  "as_of": "2026-12-07",
+  "status": "WARN",
+  "checks": [
+    {
+      "name": "schema",
+      "status": "PASS",
+      "message": "1,335,551 rows match the data contract",
+      "metrics": {
+        "rows": 1335551
+      }
+    },
+    {
+      "name": "uniqueness",
+      "status": "PASS",
+      "message": "primary key is unique",
+      "metrics": {
+        "duplicates": 0
+      }
+    },
+    {
+      "name": "bounds",
+      "status": "WARN",
+      "message": "11 prices outside plausible bounds (excluded from models)",
+      "metrics": {
+        "out_of_bounds": 11,
+        "recent_out_of_bounds": 0
+      },
+      "details": [
+        {
+          "date": "2017-06-27",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "cat_1",
+          "level": 1,
+          "price": 750.0
+        },
+        {
+          "date": "2017-06-27",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "com_3",
+          "level": 2,
+          "price": 500.0
+        },
+        {
+          "date": "2017-06-23",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "cat_1",
+          "level": 1,
+          "price": 750.0
+        },
+        {
+          "date": "2017-06-23",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "com_3",
+          "level": 2,
+          "price": 500.0
+        },
+        {
+          "date": "2017-06-22",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "cat_1",
+          "level": 1,
+          "price": 750.0
+        },
+        {
+          "date": "2017-06-22",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "com_3",
+          "level": 2,
+          "price": 500.0
+        },
+        {
+          "date": "2017-06-21",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "cat_1",
+          "level": 1,
+          "price": 750.0
+        },
+        {
+          "date": "2017-06-21",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "com_3",
+          "level": 2,
+          "price": 500.0
+        },
+        {
+          "date": "2017-06-20",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "cat_1",
+          "level": 1,
+          "price": 750.0
+        },
+        {
+          "date": "2017-06-20",
+          "price_type_id": 3,
+          "region_id": 5,
+          "item_id": "com_3",
+          "level": 2,
+          "price": 500.0
+        },
+        {
+          "date": "2017-06-08",
+          "price_type_id": 1,
+          "region_id": 7,
+          "item_id": "cat_1",
+          "level": 1,
+          "price": 100.0
+        }
+      ],
+      "details_total": 11
+    },
+    {
+      "name": "freshness",
+      "status": "PASS",
+      "message": "latest date 2026-12-07; oldest price type is 0 business day(s) behind (limit 2)",
+      "metrics": {
+        "max_business_days_old": 0
+      },
+      "details": [
+        {
+          "price_type_id": 1,
+          "latest_date": "2026-12-07",
+          "business_days_old": 0
+        },
+        {
+          "price_type_id": 3,
+          "latest_date": "2026-12-07",
+          "business_days_old": 0
+        }
+      ],
+      "details_total": 2
+    },
+    {
+      "name": "coverage",
+      "status": "WARN",
+      "message": "99.3% of expected series present (2 missing)",
+      "metrics": {
+        "expected": 280,
+        "missing": 2
+      },
+      "details": [
+        {
+          "price_type_id": 3,
+          "region_id": 3,
+          "item_id": "com_16"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 6,
+          "item_id": "com_16"
+        }
+      ],
+      "details_total": 2
+    },
+    {
+      "name": "completeness",
+      "status": "WARN",
+      "message": "median series completeness 100.0% over 90 days; 4 series below 90%",
+      "metrics": {
+        "median_completeness": 1.0,
+        "series_below_min": 4
+      },
+      "details": [
+        {
+          "price_type_id": 1,
+          "region_id": 5,
+          "item_id": "com_16",
+          "completeness": 0.7846153846
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 5,
+          "item_id": "com_11",
+          "completeness": 0.8
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 5,
+          "item_id": "com_14",
+          "completeness": 0.8
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 5,
+          "item_id": "com_3",
+          "completeness": 0.8
+        }
+      ],
+      "details_total": 4
+    },
+    {
+      "name": "staleness",
+      "status": "WARN",
+      "message": "12 series unchanged for ≥ 60 business days at the latest date",
+      "metrics": {
+        "stale_series": 12
+      },
+      "details": [
+        {
+          "price_type_id": 1,
+          "region_id": 13,
+          "item_id": "com_3",
+          "unchanged_for": 89,
+          "price": 17050.0,
+          "since": "2026-08-04"
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 15,
+          "item_id": "com_3",
+          "unchanged_for": 65,
+          "price": 15400.0,
+          "since": "2026-09-07"
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 31,
+          "item_id": "com_3",
+          "unchanged_for": 72,
+          "price": 17500.0,
+          "since": "2026-08-27"
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 32,
+          "item_id": "com_3",
+          "unchanged_for": 180,
+          "price": 18000.0,
+          "since": "2026-03-30"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 10,
+          "item_id": "com_3",
+          "unchanged_for": 64,
+          "price": 15400.0,
+          "since": "2026-09-09"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 11,
+          "item_id": "com_3",
+          "unchanged_for": 113,
+          "price": 15000.0,
+          "since": "2026-07-02"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 15,
+          "item_id": "com_3",
+          "unchanged_for": 88,
+          "price": 14800.0,
+          "since": "2026-08-06"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 18,
+          "item_id": "com_3",
+          "unchanged_for": 286,
+          "price": 11200.0,
+          "since": "2025-11-03"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 19,
+          "item_id": "com_3",
+          "unchanged_for": 73,
+          "price": 14500.0,
+          "since": "2026-08-27"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 22,
+          "item_id": "com_3",
+          "unchanged_for": 63,
+          "price": 17850.0,
+          "since": "2026-09-10"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 29,
+          "item_id": "com_3",
+          "unchanged_for": 63,
+          "price": 17450.0,
+          "since": "2026-09-10"
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 30,
+          "item_id": "com_3",
+          "unchanged_for": 93,
+          "price": 14200.0,
+          "since": "2026-07-30"
+        }
+      ],
+      "details_total": 12
+    },
+    {
+      "name": "spikes",
+      "status": "WARN",
+      "message": "35 likely data-entry spikes since 2025-11-03, 11 in the last 90 days (excluded from models)",
+      "metrics": {
+        "total": 35,
+        "recent": 11
+      },
+      "details": [
+        {
+          "price_type_id": 3,
+          "region_id": 32,
+          "item_id": "com_14",
+          "date": "2026-12-03",
+          "price_before": 71500.0,
+          "price": 66500.0,
+          "price_after": 120000.0,
+          "jump_sigma": 14.4991004076
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 32,
+          "item_id": "com_16",
+          "date": "2026-11-12",
+          "price_before": 200000.0,
+          "price": 190000.0,
+          "price_after": 200000.0,
+          "jump_sigma": 10.2586588775
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 27,
+          "item_id": "com_11",
+          "date": "2026-11-11",
+          "price_before": 40000.0,
+          "price": 38150.0,
+          "price_after": 40000.0,
+          "jump_sigma": 9.4707392767
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 21,
+          "item_id": "com_3",
+          "date": "2026-11-05",
+          "price_before": 20450.0,
+          "price": 21700.0,
+          "price_after": 20450.0,
+          "jump_sigma": 11.8658756115
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 23,
+          "item_id": "com_14",
+          "date": "2026-11-03",
+          "price_before": 80000.0,
+          "price": 93750.0,
+          "price_after": 80000.0,
+          "jump_sigma": 8.9428319923
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 23,
+          "item_id": "com_14",
+          "date": "2026-11-02",
+          "price_before": 94150.0,
+          "price": 80000.0,
+          "price_after": 93750.0,
+          "jump_sigma": 9.1828931951
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 9,
+          "item_id": "com_11",
+          "date": "2026-10-12",
+          "price_before": 37750.0,
+          "price": 39500.0,
+          "price_after": 37900.0,
+          "jump_sigma": 9.0630392424
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 5,
+          "item_id": "com_11",
+          "date": "2026-10-09",
+          "price_before": 39100.0,
+          "price": 43500.0,
+          "price_after": 39350.0,
+          "jump_sigma": 21.3276942207
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 13,
+          "item_id": "com_14",
+          "date": "2026-09-25",
+          "price_before": 59150.0,
+          "price": 56650.0,
+          "price_after": 60050.0,
+          "jump_sigma": 8.6369205901
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 28,
+          "item_id": "com_11",
+          "date": "2026-09-23",
+          "price_before": 41750.0,
+          "price": 38500.0,
+          "price_after": 41750.0,
+          "jump_sigma": 16.2082420006
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 22,
+          "item_id": "com_14",
+          "date": "2026-09-18",
+          "price_before": 94400.0,
+          "price": 101250.0,
+          "price_after": 92500.0,
+          "jump_sigma": 14.010326567
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 28,
+          "item_id": "com_11",
+          "date": "2026-09-04",
+          "price_before": 41750.0,
+          "price": 38500.0,
+          "price_after": 43000.0,
+          "jump_sigma": 16.2082420006
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 24,
+          "item_id": "com_11",
+          "date": "2026-08-27",
+          "price_before": 43600.0,
+          "price": 39850.0,
+          "price_after": 43600.0,
+          "jump_sigma": 17.9869490238
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 12,
+          "item_id": "com_11",
+          "date": "2026-08-25",
+          "price_before": 34050.0,
+          "price": 30250.0,
+          "price_after": 34150.0,
+          "jump_sigma": 15.5838616888
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 8,
+          "item_id": "com_11",
+          "date": "2026-08-24",
+          "price_before": 33250.0,
+          "price": 35500.0,
+          "price_after": 33250.0,
+          "jump_sigma": 13.0955858759
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 28,
+          "item_id": "com_11",
+          "date": "2026-08-03",
+          "price_before": 46750.0,
+          "price": 50000.0,
+          "price_after": 43000.0,
+          "jump_sigma": 13.4417499387
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 32,
+          "item_id": "com_11",
+          "date": "2026-07-27",
+          "price_before": 62500.0,
+          "price": 60000.0,
+          "price_after": 62500.0,
+          "jump_sigma": 8.1643989041
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 12,
+          "item_id": "com_11",
+          "date": "2026-07-21",
+          "price_before": 41450.0,
+          "price": 38050.0,
+          "price_after": 42100.0,
+          "jump_sigma": 11.271270497
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 9,
+          "item_id": "com_14",
+          "date": "2026-05-28",
+          "price_before": 78750.0,
+          "price": 90000.0,
+          "price_after": 80650.0,
+          "jump_sigma": 8.3234896761
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 23,
+          "item_id": "com_3",
+          "date": "2026-05-26",
+          "price_before": 16900.0,
+          "price": 16100.0,
+          "price_after": 16900.0,
+          "jump_sigma": 9.6988699877
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 7,
+          "item_id": "com_11",
+          "date": "2026-05-22",
+          "price_before": 55000.0,
+          "price": 51250.0,
+          "price_after": 55000.0,
+          "jump_sigma": 14.1235134428
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 7,
+          "item_id": "com_11",
+          "date": "2026-05-21",
+          "price_before": 51250.0,
+          "price": 55000.0,
+          "price_after": 51250.0,
+          "jump_sigma": 14.1235134428
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 28,
+          "item_id": "com_11",
+          "date": "2026-04-09",
+          "price_before": 53650.0,
+          "price": 51000.0,
+          "price_after": 53650.0,
+          "jump_sigma": 10.1311672705
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 5,
+          "item_id": "com_11",
+          "date": "2026-04-03",
+          "price_before": 32150.0,
+          "price": 29500.0,
+          "price_after": 32150.0,
+          "jump_sigma": 17.2044374676
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 25,
+          "item_id": "com_11",
+          "date": "2026-03-31",
+          "price_before": 56000.0,
+          "price": 62400.0,
+          "price_after": 56150.0,
+          "jump_sigma": 10.3881181042
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 32,
+          "item_id": "com_14",
+          "date": "2026-03-27",
+          "price_before": 70000.0,
+          "price": 80000.0,
+          "price_after": 70000.0,
+          "jump_sigma": 26.7062785249
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 32,
+          "item_id": "com_16",
+          "date": "2026-03-03",
+          "price_before": 95000.0,
+          "price": 50000.0,
+          "price_after": 90000.0,
+          "jump_sigma": 128.3707772345
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 15,
+          "item_id": "com_14",
+          "date": "2026-02-27",
+          "price_before": 36250.0,
+          "price": 34500.0,
+          "price_after": 36250.0,
+          "jump_sigma": 9.8960114527
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 1,
+          "item_id": "com_11",
+          "date": "2026-01-19",
+          "price_before": 42100.0,
+          "price": 68850.0,
+          "price_after": 38400.0,
+          "jump_sigma": 44.2911133381
+        },
+        {
+          "price_type_id": 3,
+          "region_id": 8,
+          "item_id": "com_11",
+          "date": "2026-01-08",
+          "price_before": 33500.0,
+          "price": 31500.0,
+          "price_after": 36000.0,
+          "jump_sigma": 12.3115785999
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 22,
+          "item_id": "com_14",
+          "date": "2025-12-30",
+          "price_before": 85650.0,
+          "price": 81250.0,
+          "price_after": 88750.0,
+          "jump_sigma": 10.5476807121
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 2,
+          "item_id": "com_11",
+          "date": "2025-12-04",
+          "price_before": 55300.0,
+          "price": 59700.0,
+          "price_after": 54750.0,
+          "jump_sigma": 9.90809396
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 13,
+          "item_id": "com_14",
+          "date": "2025-12-02",
+          "price_before": 69900.0,
+          "price": 74900.0,
+          "price_after": 70100.0,
+          "jump_sigma": 13.8176482567
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 2,
+          "item_id": "com_11",
+          "date": "2025-12-02",
+          "price_before": 57350.0,
+          "price": 61800.0,
+          "price_after": 55300.0,
+          "jump_sigma": 9.6714421648
+        },
+        {
+          "price_type_id": 1,
+          "region_id": 24,
+          "item_id": "com_11",
+          "date": "2025-11-24",
+          "price_before": 46400.0,
+          "price": 41400.0,
+          "price_after": 47000.0,
+          "jump_sigma": 22.8037156802
+        }
+      ],
+      "details_total": 35
+    },
+    {
+      "name": "hierarchy",
+      "status": "WARN",
+      "message": "9 of 19,967 category values (0.05%) fall outside their commodities' range",
+      "metrics": {
+        "violations": 9,
+        "compared": 19967
+      },
+      "details": [
+        {
+          "date": "2026-07-20",
+          "price_type_id": 1,
+          "region_id": 5,
+          "item_id": "cat_5",
+          "price": 37350.0,
+          "min": 37850.0,
+          "max": 37850.0
+        },
+        {
+          "date": "2026-07-17",
+          "price_type_id": 1,
+          "region_id": 7,
+          "item_id": "cat_5",
+          "price": 50000.0,
+          "min": 45000.0,
+          "max": 45000.0
+        },
+        {
+          "date": "2026-10-12",
+          "price_type_id": 1,
+          "region_id": 9,
+          "item_id": "cat_5",
+          "price": 38400.0,
+          "min": 39500.0,
+          "max": 39500.0
+        },
+        {
+          "date": "2026-07-20",
+          "price_type_id": 1,
+          "region_id": 12,
+          "item_id": "cat_5",
+          "price": 38900.0,
+          "min": 41450.0,
+          "max": 41450.0
+        },
+        {
+          "date": "2026-07-17",
+          "price_type_id": 1,
+          "region_id": 14,
+          "item_id": "cat_5",
+          "price": 36650.0,
+          "min": 37250.0,
+          "max": 37250.0
+        },
+        {
+          "date": "2026-07-20",
+          "price_type_id": 1,
+          "region_id": 23,
+          "item_id": "cat_5",
+          "price": 47250.0,
+          "min": 45600.0,
+          "max": 45600.0
+        },
+        {
+          "date": "2026-07-22",
+          "price_type_id": 1,
+          "region_id": 23,
+          "item_id": "cat_5",
+          "price": 47250.0,
+          "min": 45400.0,
+          "max": 45400.0
+        },
+        {
+          "date": "2026-07-24",
+          "price_type_id": 1,
+          "region_id": 23,
+          "item_id": "cat_5",
+          "price": 43250.0,
+          "min": 43900.0,
+          "max": 43900.0
+        },
+        {
+          "date": "2026-07-17",
+          "price_type_id": 3,
+          "region_id": 2,
+          "item_id": "cat_5",
+          "price": 26650.0,
+          "min": 26950.0,
+          "max": 26950.0
+        }
+      ],
+      "details_total": 9
+    },
+    {
+      "name": "national",
+      "status": "PASS",
+      "message": "0 of 2,288 national values fall outside the provincial range",
+      "metrics": {
+        "violations": 0,
+        "compared": 2288
+      }
+    },
+    {
+      "name": "revisions",
+      "status": "PASS",
+      "message": "no revisions logged yet",
+      "metrics": {
+        "total": 0,
+        "recent": 0
+      }
+    }
+  ]
+}

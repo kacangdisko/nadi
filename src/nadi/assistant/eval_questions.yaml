@@ -1,0 +1,128 @@
+# Tanya Data evaluation set. Each item is a question and a reference ("gold") SQL query.
+# A prediction counts as correct when its result has the same rows as the gold result
+# (column order and names ignored, numbers rounded to 1 decimal; see assistant/evaluate.py).
+# The questions use the four focus commodities, so they also work on a focus-only backfill.
+
+- id: q01
+  question: Berapa harga cabai rawit merah terbaru di DKI Jakarta?
+  sql: |
+    SELECT round(harga) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Rawit Merah' AND provinsi = 'DKI Jakarta'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 1 AND komoditas = 'Cabai Rawit Merah' AND provinsi = 'DKI Jakarta')
+- id: q02
+  question: What is the latest national price of Beras Kualitas Medium I?
+  sql: |
+    SELECT round(harga) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Beras Kualitas Medium I' AND provinsi = 'Nasional'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 1 AND komoditas = 'Beras Kualitas Medium I' AND provinsi = 'Nasional')
+- id: q03
+  question: Provinsi mana yang harga bawang merah ukuran sedangnya paling mahal pada tanggal terakhir?
+  sql: |
+    SELECT provinsi FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Bawang Merah Ukuran Sedang' AND provinsi <> 'Nasional'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 1 AND komoditas = 'Bawang Merah Ukuran Sedang')
+    ORDER BY harga DESC LIMIT 1
+- id: q04
+  question: Which 5 provinces had the cheapest Cabai Merah Keriting on the latest date?
+  sql: |
+    SELECT provinsi FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Merah Keriting' AND provinsi <> 'Nasional'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 1 AND komoditas = 'Cabai Merah Keriting')
+    ORDER BY harga ASC LIMIT 5
+- id: q05
+  question: Berapa rata-rata harga nasional cabai rawit merah pada tahun 2024?
+  sql: |
+    SELECT round(avg(harga)) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Rawit Merah' AND provinsi = 'Nasional'
+      AND year(tanggal) = 2024
+- id: q06
+  question: Berapa harga tertinggi cabai merah keriting di Jawa Barat sepanjang data?
+  sql: |
+    SELECT round(max(harga)) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Merah Keriting' AND provinsi = 'Jawa Barat'
+- id: q07
+  question: On which date did the national price of Cabai Rawit Merah reach its all-time high?
+  sql: |
+    SELECT tanggal FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Rawit Merah' AND provinsi = 'Nasional'
+    ORDER BY harga DESC, tanggal LIMIT 1
+- id: q08
+  question: Berapa harga pedagang besar bawang merah ukuran sedang terbaru secara nasional?
+  sql: |
+    SELECT round(harga) FROM harga
+    WHERE jenis_pasar_id = 3 AND level = 2 AND komoditas = 'Bawang Merah Ukuran Sedang' AND provinsi = 'Nasional'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 3 AND komoditas = 'Bawang Merah Ukuran Sedang' AND provinsi = 'Nasional')
+- id: q09
+  question: How many provinces report Beras Kualitas Medium I prices on the latest date (excluding the national average)?
+  sql: |
+    SELECT count(DISTINCT provinsi) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Beras Kualitas Medium I' AND provinsi <> 'Nasional'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 1 AND komoditas = 'Beras Kualitas Medium I')
+- id: q10
+  question: Rata-rata harga bulanan nasional bawang merah ukuran sedang selama tahun 2025
+  sql: |
+    SELECT month(tanggal) AS bulan, round(avg(harga)) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Bawang Merah Ukuran Sedang' AND provinsi = 'Nasional'
+      AND year(tanggal) = 2025
+    GROUP BY 1 ORDER BY 1
+- id: q11
+  question: Which island group (pulau) had the highest average Cabai Rawit Merah price on the latest date, excluding the national row?
+  sql: |
+    SELECT pulau FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Rawit Merah' AND provinsi <> 'Nasional'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 1 AND komoditas = 'Cabai Rawit Merah')
+    GROUP BY pulau ORDER BY avg(harga) DESC LIMIT 1
+- id: q12
+  question: Berapa selisih harga eceran dan harga pedagang besar beras kualitas medium I nasional pada tanggal terakhir?
+  sql: |
+    WITH d AS (SELECT max(tanggal) AS t FROM harga WHERE komoditas = 'Beras Kualitas Medium I' AND provinsi = 'Nasional' AND jenis_pasar_id IN (1, 3))
+    SELECT round(max(CASE WHEN jenis_pasar_id = 1 THEN harga END) - max(CASE WHEN jenis_pasar_id = 3 THEN harga END))
+    FROM harga, d
+    WHERE komoditas = 'Beras Kualitas Medium I' AND provinsi = 'Nasional' AND level = 2 AND tanggal = d.t
+- id: q13
+  question: Tampilkan harga harian nasional cabai merah keriting selama Desember 2025
+  sql: |
+    SELECT tanggal, round(harga) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Merah Keriting' AND provinsi = 'Nasional'
+      AND tanggal BETWEEN DATE '2025-12-01' AND DATE '2025-12-31'
+    ORDER BY tanggal
+- id: q14
+  question: In which year was the average national price of Bawang Merah Ukuran Sedang the highest?
+  sql: |
+    SELECT year(tanggal) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Bawang Merah Ukuran Sedang' AND provinsi = 'Nasional'
+    GROUP BY 1 ORDER BY avg(harga) DESC LIMIT 1
+- id: q15
+  question: Berapa jumlah hari dengan data harga cabai rawit merah di Papua sepanjang tahun 2025?
+  sql: |
+    SELECT count(DISTINCT tanggal) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Rawit Merah' AND provinsi = 'Papua' AND year(tanggal) = 2025
+- id: q16
+  question: What was the minimum national price of Beras Kualitas Medium I in 2020?
+  sql: |
+    SELECT round(min(harga)) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Beras Kualitas Medium I' AND provinsi = 'Nasional' AND year(tanggal) = 2020
+- id: q17
+  question: Sebutkan 3 provinsi di Pulau Jawa dengan harga cabai merah keriting tertinggi pada tanggal terakhir
+  sql: |
+    SELECT provinsi FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Cabai Merah Keriting' AND pulau = 'Jawa'
+      AND tanggal = (SELECT max(tanggal) FROM harga WHERE jenis_pasar_id = 1 AND komoditas = 'Cabai Merah Keriting')
+    ORDER BY harga DESC LIMIT 3
+- id: q18
+  question: How many early-warning alerts are currently at level Awas?
+  needs: peringatan
+  sql: |
+    SELECT count(*) FROM peringatan WHERE level = 3
+- id: q19
+  question: Berapa prakiraan median harga cabai rawit merah nasional 20 hari kerja ke depan?
+  needs: prakiraan
+  sql: |
+    SELECT round(median) FROM prakiraan WHERE komoditas = 'Cabai Rawit Merah' AND provinsi = 'Nasional' AND langkah_hari_kerja = 20
+- id: q20
+  question: Apa harga terendah bawang merah ukuran sedang di Sulawesi Selatan pada tahun 2023 dan kapan terjadinya?
+  sql: |
+    SELECT tanggal, round(harga) FROM harga
+    WHERE jenis_pasar_id = 1 AND level = 2 AND komoditas = 'Bawang Merah Ukuran Sedang' AND provinsi = 'Sulawesi Selatan'
+      AND year(tanggal) = 2023
+    ORDER BY harga ASC, tanggal LIMIT 1

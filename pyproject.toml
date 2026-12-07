@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nadi"
+version = "0.1.0"
+description = "NADI (Nationwide Alerts & Daily Indicators): automated data platform and early-warning system for Indonesian strategic food prices (public PIHPS data)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "NADI contributors" }]
+keywords = ["food prices", "inflation", "forecasting", "early warning", "Indonesia", "PIHPS"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Intended Audience :: Science/Research",
+]
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2,<3",
+  "pyarrow>=15",
+  "duckdb>=1.1",
+  "requests>=2.31",
+  "pyyaml>=6",
+  "scipy>=1.11",
+  "statsmodels>=0.14",
+  "pandera>=0.20",
+]
+
+[project.optional-dependencies]
+models = ["statsforecast>=1.7", "lightgbm>=4.3", "scikit-learn>=1.4"]
+app = ["streamlit>=1.60", "plotly>=5.20"]
+llm = ["google-genai>=3.7"]
+chronos = ["chronos-forecasting==3.0.0"]
+timesfm = ["timesfm[torch]==3.0.2"]
+dev = ["pytest>=8", "ruff>=0.5", "nbformat>=5.9", "nbclient>=0.10", "ipykernel>=6"]
+all = ["nadi[models,app,llm]"]
+
+[project.scripts]
+nadi = "nadi.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nadi = ["assistant/eval_questions.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+# pandas 2.3 + numpy >= 2.4 warn inside pd.concat when a frame holds NaT; not from this code
+filterwarnings = ["ignore:The 'generic' unit for NumPy timedelta:DeprecationWarning:pandas"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nadi", "ui", "views"]

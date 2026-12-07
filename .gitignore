@@ -1,0 +1,31 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data: rebuilt from PIHPS (`nadi backfill`) or downloaded (`nadi fetch`)
+data/
+dist/
+.fetch_tmp/
+logs/
+
+# Large backtest predictions; the summaries in reports/backtest/ are kept
+reports/backtest/preds_*.parquet
+reports/backtest/*.parquet
+
+# Local and secret settings
+configs/colab.yaml
+configs/local.yaml
+.streamlit/secrets.toml
+.env
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

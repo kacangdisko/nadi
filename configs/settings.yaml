@@ -1,0 +1,103 @@
+# NADI configuration. Every key can be overridden by a second YAML file
+# passed with --config, or by the NADI_CONFIG environment variable.
+
+source:
+  base_url: https://www.bi.go.id/hargapangan/WebSite/TabelHarga
+  start_date: "2017-01-01"        # PIHPS history starts in January 2017
+  price_types: [1, 3]             # 1 Pasar Tradisional, 2 Pasar Modern, 3 Pedagang Besar, 4 Produsen
+  include_national: true          # also fetch the national series (region_id 0)
+  max_workers: 3                  # parallel requests; keep it small and polite
+  min_delay_seconds: 1.0          # pause after each request, per worker
+  timeout_seconds: 240
+  max_retries: 4
+  user_agent: "nadi/0.1 (public-data research project)"
+  update_lookback_days: 45        # calendar days re-fetched by `update`, to catch late entries and revisions
+
+paths:                            # relative to the project root (NADI_HOME or the folder holding configs/)
+  raw_dir: data/raw
+  processed_dir: data/processed
+  outputs_dir: data/outputs
+  reports_dir: reports
+  dist_dir: dist
+
+publish:
+  release_tag: data-latest        # GitHub Release that holds the published bundle
+  # Base URL of the published bundle, used by `nadi fetch`, the notebooks and the dashboard.
+  # Set it to https://github.com/<you>/<repo>/releases/download/data-latest after your first publish,
+  # or set the NADI_DATA_URL environment variable.
+  data_url: ""
+
+focus:
+  price_type_id: 1                # series that are forecast and monitored
+  wholesale_price_type_id: 3      # used as a leading indicator
+  commodities: [com_3, com_11, com_14, com_16]   # Beras Medium I, Bawang Merah, Cabai Merah Keriting, Cabai Rawit Merah
+
+forecast:
+  horizon: 20                     # business days (about 4 weeks)
+  eval_horizons: [5, 10, 15, 20]
+  quantiles: [0.1, 0.5, 0.9]
+  min_history: 250                # series with fewer observations before a cutoff are skipped
+  max_ffill: 5                    # business days a missing price may be carried forward
+  backtest:
+    n_cutoffs: 24
+    step: 20                      # business days between cutoffs
+  production_model: lightgbm      # runs daily on a CPU runner. chronos2 also works (install ".[models,chronos]" in daily.yml); see METHODOLOGY § 6.3
+  statistical:
+    season_length: 5
+    train_window: 750             # last N business days used by ETS/ARIMA (speed)
+  lightgbm:
+    horizons: [1, 5, 10, 15, 20]  # direct models; the path between knots is interpolated
+    train_window: 1500
+    num_boost_round: 400
+    params:
+      learning_rate: 0.03
+      num_leaves: 31
+      min_data_in_leaf: 50
+      feature_fraction: 0.8
+      bagging_fraction: 0.8
+      bagging_freq: 1
+      lambda_l2: 1.0
+      verbosity: -1
+      seed: 42
+  foundation:
+    context_length: 1024
+    batch_size: 64
+
+ews:
+  momentum_window: 20             # business days
+  zscore_lookback: 750            # business days of history behind each z-score
+  momentum_min_change: 0.02       # momentum only counts if the 20-day rise is at least 2% (ignores tiny moves in stable series)
+  z_scale_floor: 0.01             # smallest spread (log points) behind a z-score, so near-constant series do not give huge z
+  thresholds:                     # a series takes the highest level any signal reaches
+    waspada: { momentum_z: 1.5, forecast_rise: 0.05, disparity_z: 2.0, reference_gap: 0.00 }
+    siaga:   { momentum_z: 2.0, forecast_rise: 0.10, disparity_z: 2.5, reference_gap: 0.05 }
+    awas:    { momentum_z: 3.0, forecast_rise: 0.15, disparity_z: 3.0, reference_gap: 0.10 }
+  spike:                          # definition used to evaluate the alerts
+    horizon: 20
+    rise: 0.10
+  reference_prices: {}            # optional ceiling or reference price per item_id in IDR/kg, e.g. {com_3: 13500}
+
+spillover:
+  commodities: [com_14, com_16, com_11, com_3]
+  frequency: W-FRI
+  max_lags: 4                     # VAR lag order chosen by BIC up to this value
+  fevd_horizon: 10                # weeks
+  rolling_window: 104             # weeks
+  rolling_step: 4                 # weeks
+  granger_max_lag: 2
+  granger_alpha: 0.05
+
+quality:
+  freshness_max_business_days: 2
+  completeness_window_days: 90    # calendar days
+  completeness_min: 0.90
+  stale_run_days: 60              # identical price for this many business days in a row -> WARN
+  spike_k: 8.0                    # robust sigmas for a spike-and-revert data-entry error
+  price_bounds:                   # IDR per kg; anything outside fails the plausibility check
+    default: [1000, 1000000]
+
+assistant:
+  model: gemini-4-hydrogen        # Gemini API model ("Tanya AI"); override with NADI_LLM_MODEL
+  thinking_level: medium          # low | medium | high | xhigh
+  max_rows: 5000
+  max_attempts: 2                 # one retry with the error message if the SQL fails
