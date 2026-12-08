@@ -165,8 +165,9 @@ exposes them as `nadi <command>`:
 any page runs:
 
 * If the project already has data built locally, it is used as it is and never overwritten.
-* Otherwise, if `NADI_DATA_URL` is set, the published bundle is downloaded, and
-  downloaded again when it is more than 6 hours old.
+* Otherwise, if `NADI_DATA_URL` is set, the published bundle is downloaded. Every hour the
+  app reads the release's small `manifest.json` and downloads the bundle again only when a
+  newer one has been published.
 
 `ui.py` holds the cached DuckDB connection (keyed by a signature of the data files, so new data
 is picked up without a restart), formatting helpers (Rupiah, Indonesian dates) and chart
@@ -190,7 +191,7 @@ and a label, light and dark variants, and a table view under every chart.
 | Workflow | Trigger | Steps |
 |---|---|---|
 | `.github/workflows/ci.yml` | push to `main`, pull requests | ruff, pytest (Python 3.11 and 3.12), check that every notebook is valid and its code parses (`scripts/check_notebooks.py`) |
-| `.github/workflows/daily.yml` | 18:00 WIB on working days, or by hand | `fetch` the last bundle → `daily` → upload `dist/*` to the `data-latest` release |
+| `.github/workflows/daily.yml` | 18:23 and 21:23 WIB on working days, or by hand | `fetch` the last bundle → `daily` → upload `dist/*` to the `data-latest` release |
 
 The data never goes into git. The `data-latest` release holds the latest bundle, the dashboard
 and the notebooks download it from there, and the daily job replaces it.

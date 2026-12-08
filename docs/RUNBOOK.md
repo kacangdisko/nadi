@@ -183,7 +183,9 @@ Settings).
 
 ## Part 6 · Daily automation (GitHub Actions)
 
-The workflow `.github/workflows/daily.yml` runs at 18:00 WIB on working days. It downloads
+The workflow `.github/workflows/daily.yml` runs at 18:23 and 21:23 WIB on working days. The
+second run catches provinces that report late and covers for GitHub's scheduler, which can
+start a scheduled run hours late or skip it; a repeat run only adds what is new. It downloads
 the last bundle, fetches the last 45 days from PIHPS (70 requests), runs the quality gate,
 forecasts, alerts, spillover (Fridays), and replaces the files in the `data-latest` release.
 
@@ -248,8 +250,8 @@ Open a notebook straight from GitHub:
    # GEMINI_API_KEY = "..."    # optional, enables the Tanya AI tab
    ```
 4. **Deploy.** Streamlit installs `requirements.txt`. On first load the app downloads the
-   bundle (a few seconds), and again when it is more than 6 hours old. New daily data
-   appears without redeploying.
+   bundle (a few seconds). Every hour it checks the release for a newer bundle and downloads
+   it only if there is one. New daily data appears without redeploying.
 5. Put the app URL in the README.
 
 ## Part 9 · Tanya Data and the Gemini API key
@@ -310,7 +312,7 @@ to `focus.commodities` in `configs/settings.yaml`. Backfill them, then rerun Par
 | Daily Action: `No 'data-latest' release yet` | first run | Part 5 step 4, or run it with `bootstrap` ticked. |
 | Daily Action: 403 on `gh release upload` | read-only workflow token | Part 6 step 2. |
 | Dashboard says there is no data | no local data and no `NADI_DATA_URL` | Set the secret (Part 8), or run Part 2 locally. |
-| Dashboard shows old data after a release | it refreshes a downloaded bundle every 6 hours | Wait, or reboot the app (Streamlit Cloud ⋮ → Reboot). |
+| Dashboard shows old data after a release | it checks for a newer bundle once an hour | Wait, or reboot the app (Streamlit Cloud ⋮ → Reboot). |
 | Tanya AI: "Gemini API key is missing or invalid" | no key, or the key was revoked | Part 9. The other two tabs still work. |
 | Tanya AI: "rate limit or quota reached" | free-tier or project quota used up | Wait a minute, or raise the quota / enable billing on the key's Google Cloud project. |
 | Notebook 05 (Moirai) import errors | dependency clash | Use a fresh runtime, run the install cell, restart the runtime when asked, then continue. |
@@ -346,5 +348,5 @@ Status on the evening of 2026-12-07, after the first full runs:
 | Tanya Data with the live Gemini API (`gemini-4-hydrogen`, medium) | ✅ notebook 08 on Colab: 75 % execution accuracy (15 of 20) on the first attempt, no API errors (METHODOLOGY § 6.6) |
 | CI workflow on GitHub's runners | ✅ passes on every push |
 | Daily workflow on GitHub's runners, and whether GitHub's servers can reach bi.go.id | ✅ manual run succeeded: 70/70 PIHPS requests, quality WARN, bundle published to the `data-latest` release |
-| Daily workflow on its schedule (18:00 WIB, Monday–Friday) | ⚠️ not seen yet: no scheduled run appeared on the first day. Check Actions → daily on the next working day |
+| Daily workflow on its schedule | ✅ runs by itself, but GitHub started Monday's 18:00 WIB run 13 hours late (07:23 WIB, before that day's prices were out). Now scheduled twice, at 18:23 and 21:23 WIB |
 | Streamlit Community Cloud deployment | ⚠️ not confirmed (Part 8) |

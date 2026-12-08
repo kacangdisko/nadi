@@ -46,7 +46,8 @@ regional-gap signal, are in [METHODOLOGY § 3](docs/METHODOLOGY.md#3-early-warni
 
 ## How it works
 
-Every working day at 18:00 WIB, a GitHub Action runs the whole chain:
+Every working day at 18:23 WIB, and again at 21:23 WIB for late reports, a GitHub Action
+runs the whole chain:
 
 1. **Collect.** Download the last 45 days from PIHPS, slowly and politely, so late entries
    and corrections are caught. Every raw response is cached, and every changed value is

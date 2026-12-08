@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import requests
 import streamlit as st
 
 from nadi import __version__, viz
@@ -107,7 +108,7 @@ def load_secrets() -> None:
             os.environ[key] = str(value)
 
 
-REFRESH_SECONDS = 6 * 3600
+REFRESH_SECONDS = 3600
 _FETCH_LOCK = threading.Lock()
 
 
@@ -124,6 +125,15 @@ def _fresh_bundle() -> bool:
     return has_local_prices() and m.exists() and time.time() - m.stat().st_mtime < REFRESH_SECONDS
 
 
+def _same_as_published(url: str) -> bool:
+    if not (has_local_prices() and _marker().exists()):
+        return False
+    current = json.loads(_marker().read_text(encoding="utf-8"))
+    latest = requests.get(f"{url.rstrip('/')}/manifest.json", timeout=20)
+    latest.raise_for_status()
+    return latest.json().get("generated_at") == current.get("generated_at")
+
+
 def sync_data() -> dict:
     s = settings()
     url = s.data_url
@@ -137,6 +147,9 @@ def sync_data() -> dict:
         if _fresh_bundle():  # another session fetched while this one waited
             return {"source": "bundle", "manifest": json.loads(_marker().read_text(encoding="utf-8"))}
         try:
+            if _same_as_published(url):
+                _marker().touch()
+                return {"source": "bundle", "manifest": json.loads(_marker().read_text(encoding="utf-8"))}
             with st.spinner("Mengunduh data terbaru dari rilis publik …"):
                 manifest = fetch(s, url)
             st.cache_data.clear()

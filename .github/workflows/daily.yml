@@ -2,7 +2,8 @@ name: daily
 
 on:
   schedule:
-    - cron: "0 11 * * 1-5"   # 18:00 WIB, Monday–Friday
+    - cron: "23 11 * * 1-5"  # 18:23 WIB, Monday–Friday
+    - cron: "23 14 * * 1-5"  # 21:23 WIB: catches late provinces and delayed runs
   workflow_dispatch:
     inputs:
       spillover:
