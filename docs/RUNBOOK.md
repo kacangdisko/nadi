@@ -311,6 +311,7 @@ to `focus.commodities` in `configs/settings.yaml`. Backfill them, then rerun Par
 | Quality **FAIL: schema / uniqueness** | the store was edited by hand or two jobs wrote at once | Rebuild from the raw cache: delete `data/processed/prices/` and run `backfill` again (cached, so fast). |
 | Daily Action: `No 'data-latest' release yet` | first run | Part 5 step 4, or run it with `bootstrap` ticked. |
 | Daily Action: 403 on `gh release upload` | read-only workflow token | Part 6 step 2. |
+| Daily Action fails with *"PIHPS is unreachable … skipping all 70 requests"*, or *"More than 20% of requests failed"* | the PIHPS site is down or under maintenance (HTTP 503, or a page instead of data) | Nothing to fix: nothing is published and the dashboard keeps the last good data. A quick check stops the run within seconds. The next successful run fills the gap, because every run re-fetches the last 45 days. To catch up sooner, run the workflow by hand once PIHPS answers again. |
 | Dashboard says there is no data | no local data and no `NADI_DATA_URL` | Set the secret (Part 8), or run Part 2 locally. |
 | Dashboard shows old data after a release | it checks for a newer bundle once an hour | Wait, or reboot the app (Streamlit Cloud ⋮ → Reboot). |
 | Tanya AI: "Gemini API key is missing or invalid" | no key, or the key was revoked | Part 9. The other two tabs still work. |
@@ -335,7 +336,7 @@ Status on the evening of 2026-12-07, after the first full runs:
 
 | Item | Status |
 |---|---|
-| Unit tests (54, synthetic data) and ruff | ✅ pass on Python 3.12 and 3.11 (macOS) and in CI on GitHub's runners |
+| Unit tests (56, synthetic data) and ruff | ✅ pass on Python 3.12 and 3.11 (macOS) and in CI on GitHub's runners |
 | Package build (wheel, licence metadata) | ✅ |
 | PIHPS endpoints, parsing, backfill of the focus commodities 2017–2026 | ✅ 700/700 requests, real data |
 | Quality checks, CPU backtest (24 cutoffs), forecasts, alerts, EWS evaluation, spillover, bundle on real data | ✅ results in `reports/` and `docs/METHODOLOGY.md` § 6 |

@@ -142,5 +142,10 @@ def update(settings, lookback_days: int | None = None, end: date | None = None,
     ids = tuple(comcat_ids) if comcat_ids else stored_commodities(store) or tuple(COMMODITY_IDS)
     requests = [GridRequest(int(pt), int(rid), start, end, ids) for pt in price_types for rid in regions]
     log.info("Update: %d requests (%s..%s, %d commodities)", len(requests), start, end, len(ids))
+    probe = GridRequest(int(price_types[0]), NATIONAL_REGION_ID, end - timedelta(days=7), end, ids[:1])
+    err = client.unreachable(probe)
+    if err:
+        log.error("PIHPS is unreachable (%s); skipping all %d requests.", err, len(requests))
+        return JobReport(requested=len(requests), failed=[(r, f"PIHPS unreachable: {err}") for r in requests])
     return _run(client, store, requests, settings.raw_dir, kind, lambda r: True,
                 workers or src.get("max_workers", 3), log_revisions=True)

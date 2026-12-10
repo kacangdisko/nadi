@@ -133,7 +133,7 @@ Everything, including what did **not** work, is in
 git clone https://github.com/kacangdisko/nadi.git && cd nadi
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[models,app,llm,dev]"       # macOS: brew install libomp first
-pytest                                        # 54 tests, synthetic data, no network
+pytest                                        # 56 tests, synthetic data, no network
 
 nadi fetch --url https://github.com/kacangdisko/nadi/releases/download/data-latest
 # …or collect it yourself (about an hour): nadi backfill --items focus

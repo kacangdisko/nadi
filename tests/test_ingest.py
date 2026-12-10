@@ -33,6 +33,11 @@ def test_grid_request_cache_path_differs_for_commodity_subsets(tmp_path):
     assert params["comcat_id"] == "com_3,com_16" and params["province_id"] == "13"
 
 
+class Reachable:
+    def unreachable(self, req):
+        return None
+
+
 def test_update_fetches_only_commodities_already_stored(project, store, monkeypatch):
     from nadi.ingest import jobs
 
@@ -43,7 +48,45 @@ def test_update_fetches_only_commodities_already_stored(project, store, monkeypa
         return jobs.JobReport()
 
     monkeypatch.setattr(jobs, "_run", fake_run)
-    jobs.update(project, client=object(), regions=[0], price_types=[1])
+    jobs.update(project, client=Reachable(), regions=[0], price_types=[1])
     stored = jobs.stored_commodities(store)
     assert stored and set(stored) < set(jobs.COMMODITY_IDS)
     assert seen and all(r.comcat_ids == stored for r in seen)
+
+
+def test_update_stops_early_when_pihps_is_unreachable(project, store, monkeypatch):
+    from nadi.ingest import jobs
+
+    class Down:
+        def unreachable(self, req):
+            return "HTTP 503"
+
+    def fail_run(*a, **k):
+        raise AssertionError("no requests should be sent")
+
+    monkeypatch.setattr(jobs, "_run", fail_run)
+    rep = jobs.update(project, client=Down(), regions=[0, 13], price_types=[1, 3])
+    assert rep.requested == 4 and rep.succeeded == 0 and len(rep.failed) == 4
+    assert all("unreachable" in reason for _, reason in rep.failed)
+
+
+def test_unreachable_tries_briefly_and_restores_settings(monkeypatch):
+    from nadi.ingest import pihps
+
+    class Resp:
+        status_code = 503
+
+    class Session:
+        calls = 0
+
+        def get(self, url, params=None, timeout=None):
+            Session.calls += 1
+            assert timeout == 60
+            return Resp()
+
+    monkeypatch.setattr(pihps.time, "sleep", lambda s: None)
+    client = pihps.PihpsClient("https://example.invalid", timeout=240, max_retries=4, session=Session())
+    req = GridRequest(1, 0, pd.Timestamp("2026-12-01").date(), pd.Timestamp("2026-12-08").date(), ("com_3",))
+    assert "503" in client.unreachable(req)
+    assert Session.calls == 2
+    assert (client.max_retries, client.timeout) == (4, 240)

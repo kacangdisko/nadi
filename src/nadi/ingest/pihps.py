@@ -106,6 +106,9 @@ class PihpsClient:
                 return payload
             except (requests.RequestException, ValueError, PihpsError) as err:
                 last_err = err
+                if attempt == self.max_retries:
+                    log.warning("PIHPS %s failed (attempt %d/%d): %s", endpoint, attempt, self.max_retries, err)
+                    continue
                 wait = min(60.0, 2.0 ** attempt) + random.uniform(0, 1)
                 log.warning("PIHPS %s failed (attempt %d/%d): %s; retrying in %.1fs",
                             endpoint, attempt, self.max_retries, err, wait)
@@ -126,6 +129,17 @@ class PihpsClient:
 
     def grid(self, req: GridRequest) -> dict[str, Any]:
         return self.get_json("GetGridDataDaerah", req.params())
+
+    def unreachable(self, req: GridRequest, attempts: int = 2, timeout: float = 60) -> str | None:
+        saved = self.max_retries, self.timeout
+        self.max_retries, self.timeout = attempts, timeout
+        try:
+            self.grid(req)
+            return None
+        except PihpsError as err:
+            return str(err)
+        finally:
+            self.max_retries, self.timeout = saved
 
     def grid_cached(self, req: GridRequest, raw_dir: Path, kind: str = "backfill",
                     refresh: bool = False) -> dict[str, Any]:

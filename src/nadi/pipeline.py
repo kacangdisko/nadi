@@ -364,7 +364,7 @@ def daily(settings, end: date | None = None, skip_update: bool = False, spillove
         rep = update(settings, end=end)
         log.info("Update: %s", rep.summary())
         if rep.requested and len(rep.failed) > 0.2 * rep.requested:
-            log.error("More than 20%% of requests failed; stopping before publishing.")
+            log.error("More than 20% of requests failed; stopping before publishing.")
             return 2
     report = run_quality(settings)
     report.write(settings.reports_dir)
