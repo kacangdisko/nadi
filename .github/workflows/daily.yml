@@ -44,7 +44,7 @@ jobs:
       - name: Restore the last published data
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            nadi fetch
+            nadi fetch --repair
           elif [ "${{ inputs.bootstrap }}" = "true" ]; then
             nadi backfill --items focus
           else
@@ -61,7 +61,18 @@ jobs:
             gh release create "$TAG" --title "Data bundle (latest)" --latest=false \
               --notes "Daily NADI data bundle built from public PIHPS data. Not an official Bank Indonesia product."
           fi
-          gh release upload "$TAG" dist/* --clobber
+          # --clobber deletes before uploading, so a GitHub error can leave a file missing
+          upload() {
+            for i in 1 2 3 4 5; do
+              gh release upload "$TAG" "$@" --clobber && return 0
+              echo "::warning::Release upload failed (attempt $i of 5)"
+              sleep $((i * 20))
+            done
+            return 1
+          }
+          shopt -s extglob
+          upload dist/!(manifest.json)
+          upload dist/manifest.json  # last: dashboards refresh when it changes
           echo "Published $(jq -r '.data_as_of' dist/manifest.json) ($(jq -r '.rows' dist/manifest.json) rows)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the quality report

@@ -25,8 +25,11 @@ from .storage import PriceStore, jakarta_now
 
 log = logging.getLogger(__name__)
 
-OUTPUT_FILES = ["forecasts.parquet", "alerts.parquet", "alerts_history.parquet", "spillover_directional.parquet",
-                "spillover_pairs.parquet", "spillover_rolling.parquet", "granger_edges.parquet"]
+SPILLOVER_FILES = ["spillover_directional.parquet", "spillover_pairs.parquet", "spillover_rolling.parquet",
+                   "granger_edges.parquet"]
+OUTPUT_FILES = ["forecasts.parquet", "alerts.parquet", "alerts_history.parquet", *SPILLOVER_FILES]
+# history that a daily run cannot rebuild
+ESSENTIAL_FILES = {"prices.parquet", "revisions.parquet", "alerts_history.parquet"}
 DIM_FILES = ["regions.parquet", "items.parquet", "price_types.parquet", "revisions.parquet"]
 BUNDLE_MARKER = "bundle_manifest.json"
 REPORT_FILES = {"quality/latest.json": "quality_report.json", "quality/latest.md": "quality_report.md",
@@ -311,23 +314,32 @@ def bundle(settings) -> Path:
     return dist
 
 
-def fetch(settings, url: str | None = None, timeout: int = 300) -> dict:
+def fetch(settings, url: str | None = None, timeout: int = 300, repair: bool = False) -> dict:
     url = (url or settings.data_url).rstrip("/")
     if not url:
         raise ValueError("No data URL: pass --url or set publish.data_url / NADI_DATA_URL")
     tmp = settings.root / ".fetch_tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True, exist_ok=True)
     manifest = requests.get(f"{url}/manifest.json", timeout=timeout)
     manifest.raise_for_status()
     manifest = manifest.json()
     for name, meta in manifest["files"].items():
         dest = tmp / name
+        optional = repair and name not in ESSENTIAL_FILES
         with requests.get(f"{url}/{name}", stream=True, timeout=timeout) as r:
+            if optional and r.status_code == 404:
+                log.warning("%s is missing from the release; the daily run rebuilds it", name)
+                continue
             r.raise_for_status()
             with open(dest, "wb") as fh:
                 for chunk in r.iter_content(1 << 20):
                     fh.write(chunk)
         if _sha256(dest) != meta["sha256"]:
+            if optional:
+                log.warning("%s does not match the manifest; the daily run rebuilds it", name)
+                dest.unlink()
+                continue
             raise ValueError(f"Checksum mismatch for {name}")
     restore_bundle(settings, tmp)
     shutil.rmtree(tmp, ignore_errors=True)
@@ -376,7 +388,8 @@ def daily(settings, end: date | None = None, skip_update: bool = False, spillove
     forecasts = make_forecasts(settings, panel=panel, wholesale=wholesale)
     make_alerts(settings, forecasts=forecasts, panel=panel)
     weekly = jakarta_now().dayofweek == 4  # Friday
-    if spillover == "always" or (spillover == "auto" and (weekly or not (settings.outputs_dir / "spillover_directional.parquet").exists())):
+    missing = not all((settings.outputs_dir / name).exists() for name in SPILLOVER_FILES)
+    if spillover == "always" or (spillover == "auto" and (weekly or missing)):
         make_spillover(settings)
     bundle(settings)
     return 0

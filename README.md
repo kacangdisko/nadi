@@ -133,7 +133,7 @@ Everything, including what did **not** work, is in
 git clone https://github.com/kacangdisko/nadi.git && cd nadi
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[models,app,llm,dev]"       # macOS: brew install libomp first
-pytest                                        # 56 tests, synthetic data, no network
+pytest                                        # 60 tests, synthetic data, no network
 
 nadi fetch --url https://github.com/kacangdisko/nadi/releases/download/data-latest
 # …or collect it yourself (about an hour): nadi backfill --items focus
@@ -230,6 +230,8 @@ matter to millions of households. Building it end to end let me practise:
 
 ## Documentation
 
+* [HOW IT WORKS](docs/HOW_IT_WORKS.md): the path of a price, from PIHPS through cleaning,
+  storage, forecasts and alerts to the dashboard (start here)
 * [PLAN](docs/PLAN.md): goals, scope, design decisions, risks
 * [ARCHITECTURE](docs/ARCHITECTURE.md): modules, data flow, dashboard, automation
 * [DATA](docs/DATA.md): source, coverage, data dictionary, known data issues, licences

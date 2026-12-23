@@ -223,7 +223,7 @@ notebooks.
 nadi/
 ├── app/                    Streamlit dashboard (streamlit_app.py, ui.py, views/)
 ├── configs/settings.yaml   every tunable setting, with comments
-├── docs/                   PLAN, ARCHITECTURE, DATA, METHODOLOGY, RUNBOOK
+├── docs/                   HOW_IT_WORKS, PLAN, ARCHITECTURE, DATA, METHODOLOGY, RUNBOOK
 ├── notebooks/              generated Colab notebooks 00–08
 ├── reports/                quality, backtest and EWS reports (small files, kept in git)
 ├── scripts/                build_notebooks.py

@@ -151,7 +151,7 @@ def cmd_bundle(args, s):
 def cmd_fetch(args, s):
     from .pipeline import fetch
 
-    m = fetch(s, url=args.url)
+    m = fetch(s, url=args.url, repair=args.repair)
     print(f"Fetched bundle generated {m['generated_at']}, data as of {m['data_as_of']} ({m['rows']:,} rows)")
     return 0
 
@@ -237,6 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     fe = sub.add_parser("fetch", help="download a published bundle into data/")
     fe.add_argument("--url", help="bundle base URL (default publish.data_url / NADI_DATA_URL)")
+    fe.add_argument("--repair", action="store_true", help="accept a release missing files that `nadi daily` rebuilds")
     fe.set_defaults(fn=cmd_fetch)
 
     d = sub.add_parser("daily", help="update → quality → forecast → alerts → spillover → bundle")

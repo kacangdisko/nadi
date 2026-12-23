@@ -1,5 +1,9 @@
+import json
+
 import numpy as np
 import pandas as pd
+import pytest
+import requests
 
 from nadi.quality import FAIL, PASS, WARN, find_spikes, run_quality, within_bounds
 from nadi.quality.checks import check_bounds, check_hierarchy, check_uniqueness
@@ -72,3 +76,59 @@ def test_run_quality_on_clean_store(project, store):
     assert report.status in (PASS, WARN)
     json_path, md_path = report.write(project.reports_dir)
     assert json_path.exists() and "Data quality report" in md_path.read_text()
+
+
+@pytest.fixture
+def release(project, store, monkeypatch):
+    from nadi import pipeline
+
+    for name in pipeline.OUTPUT_FILES:
+        pd.DataFrame({"x": [1]}).to_parquet(project.outputs_dir / name)
+    dist = pipeline.bundle(project)
+
+    class Resp:
+        def __init__(self, path):
+            self.path, self.status_code = path, 200 if path.exists() else 404
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def raise_for_status(self):
+            if self.status_code != 200:
+                raise pipeline.requests.HTTPError(f"{self.status_code} {self.path.name}")
+
+        def json(self):
+            return json.loads(self.path.read_text())
+
+        def iter_content(self, size):
+            yield self.path.read_bytes()
+
+    monkeypatch.setattr(pipeline.requests, "get", lambda url, **k: Resp(dist / url.rsplit("/", 1)[1]))
+    for name in pipeline.OUTPUT_FILES:
+        (project.outputs_dir / name).unlink()
+    return dist
+
+
+@pytest.mark.parametrize("damage", ["missing", "corrupt"])
+def test_fetch_repair_accepts_a_damaged_rebuildable_file(project, release, damage):
+    from nadi.pipeline import fetch
+
+    bad = release / "alerts.parquet"
+    bad.unlink() if damage == "missing" else bad.write_bytes(b"other version")
+    with pytest.raises((requests.HTTPError, ValueError)):
+        fetch(project, url="https://example.invalid")
+    fetch(project, url="https://example.invalid", repair=True)
+    assert not (project.outputs_dir / "alerts.parquet").exists()
+    assert (project.outputs_dir / "alerts_history.parquet").exists()
+
+
+@pytest.mark.parametrize("name", ["prices.parquet", "alerts_history.parquet"])
+def test_fetch_repair_never_accepts_lost_history(project, release, name):
+    from nadi.pipeline import fetch
+
+    (release / name).unlink()
+    with pytest.raises(requests.HTTPError):
+        fetch(project, url="https://example.invalid", repair=True)
