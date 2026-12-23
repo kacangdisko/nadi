@@ -109,6 +109,7 @@ def load_secrets() -> None:
 
 
 REFRESH_SECONDS = 3600
+RETRY_WAITS = (5, 15)
 _FETCH_LOCK = threading.Lock()
 
 
@@ -134,6 +135,17 @@ def _same_as_published(url: str) -> bool:
     return latest.json().get("generated_at") == current.get("generated_at")
 
 
+def _fetch_bundle(s, url: str) -> dict:
+    # a release is inconsistent for a few seconds while the daily run replaces its files
+    for wait in () if has_local_prices() else RETRY_WAITS:
+        try:
+            return fetch(s, url)
+        except (requests.RequestException, ValueError) as err:
+            log.warning("Fetching the data bundle failed: %s; retrying in %d s", err, wait)
+            time.sleep(wait)
+    return fetch(s, url)
+
+
 def sync_data() -> dict:
     s = settings()
     url = s.data_url
@@ -151,7 +163,7 @@ def sync_data() -> dict:
                 _marker().touch()
                 return {"source": "bundle", "manifest": json.loads(_marker().read_text(encoding="utf-8"))}
             with st.spinner("Mengunduh data terbaru dari rilis publik …"):
-                manifest = fetch(s, url)
+                manifest = _fetch_bundle(s, url)
             st.cache_data.clear()
             return {"source": "bundle", "manifest": manifest}
         except Exception as err:  # noqa: BLE001
